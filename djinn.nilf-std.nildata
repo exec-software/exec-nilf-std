@@ -1,0 +1,22 @@
+nildata 1
+object
+  schema is "djinn.project.v1"
+  name is "nilf-std"
+  version is "v1-rc.1"
+  build is an object
+    driver is "cmake-unit"
+    packageFiles is an array
+      item is "NOTES.md"
+      item is "README.md"
+      item is "SECURITY.md"
+      item is "contributors.md"
+      item is "docs"
+      item is "examples"
+      item is "experimental"
+      item is "native"
+      item is "notebook"
+      item is "src"
+      item is "tests"
+    end array
+  end object
+end object
