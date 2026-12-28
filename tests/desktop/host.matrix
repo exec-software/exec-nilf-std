@@ -1,0 +1,63 @@
+book tests.desktop-host
+
+read nil.std.core
+read nil.std.text
+read nil.std.io
+read nil.std.net
+read nil.std.net.dbus
+read nil.std.process
+read nil.std.system
+read nil.std.system.process
+read nil.std.system.power
+read nil.std.threading
+read nil.std.nildata
+read nil.std.security
+read nil.std.image.qr
+
+main returns number begin paragraph
+    value folder is nil.std.system::arg with 0
+    value complete is (nil.std.io::directory-names with folder).unwrap with nothing
+    when (complete.length with nothing) does not equal 2 then give 1 end when
+    value names is (nil.std.io::directory-names-bounded with folder, 2).unwrap with nothing
+    when (the length of names) does not equal 2 or (names at 0) does not equal "a" then give 2 end when
+    when (nil.std.io::directory-names-bounded with folder, 1).is-ok with nothing then give 3 end when
+
+    value root is (nil.std.io::inspect-rooted-directory with folder).unwrap with nothing
+    value snapshot is (nil.std.io::read-versioned-rooted-snapshot with folder, root.identity, "a", 3).unwrap with nothing
+    when snapshot.revision equals "" then give 4 end when
+    when (nil.std.io::read-versioned-rooted-snapshot with folder, root.identity, "a", 2).is-ok with nothing then give 5 end when
+    when (nil.std.io::read-versioned-rooted-snapshot with folder, "stale", "a", 3).is-ok with nothing then give 6 end when
+    when (nil.std.text::decode-utf8 with snapshot.content, no).unwrap with nothing does not equal "abc" then give 7 end when
+    when (nil.std.text::index-of-literal-from with "abcabc", "ab", 1) does not equal 3 then give 8 end when
+
+    value decoded is (nil.std.security::decode-base64-bytes with "AP8=").unwrap with nothing
+    when (the length of decoded) does not equal 2 then give 9 end when
+    when (nil.std.security::decode-base64-bytes with "AB==").is-ok with nothing then give 10 end when
+    value array-data is (nil.std.nildata::from-json-bounded with "[1,2,3]", 256).unwrap with nothing
+    value prefix is (nil.std.nildata::array-items with array-data, 2).unwrap with nothing
+    when prefix.total-length does not equal 3 or (prefix.length with nothing) does not equal 2 then give 11 end when
+    when (prefix.get with 2).is-some with nothing then give 12 end when
+    when (nil.std.nildata::array-items with array-data, -1).is-ok with nothing then give 13 end when
+
+    value listener is (nil.std.net::listen-private-unix with folder, root.identity, "sample.sock", 2).unwrap with nothing
+    when (nil.std.net::close with listener).is-error with nothing then give 14 end when
+    value command is nil.std.system::arg with 1
+    value direct is (nil.std.system.process::run with command, [folder plus "/a"], 5000).unwrap with nothing
+    when direct.exit-code does not equal 0 or direct.stdout does not equal "abc" then give 18 end when
+    value arguments as array of text is []
+    when (nil.std.process::start-verified with folder, "stale", command, arguments, "hi", 5000, 1024).is-ok with nothing then give 15 end when
+    value job is (nil.std.process::start-verified with folder, root.identity, command, arguments, "hi", 5000, 1024).unwrap with nothing
+    variable attempts as number is 1000
+    repeat while attempts is greater than 0
+        value pending is (nil.std.process::poll with job).unwrap with nothing
+        when pending.is-some with nothing then
+            value outcome is pending.unwrap with nothing
+            when outcome.exit-code does not equal 0 or outcome.stdout does not equal "hi" then give 16 end when
+            give 0
+        end when
+        evaluate nil.std.threading::sleep-ms with 10
+        set attempts to attempts minus 1
+    end repeat
+    evaluate nil.std.process::cancel with job
+    give 17
+end paragraph

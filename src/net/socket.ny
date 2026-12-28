@@ -30,6 +30,14 @@ import nil.std.core
 # Listening and accepting
 # -----------------------------------------------------------------------------
 
+# Observe whether a TCP socket without address or port reuse can bind the
+# exact address 127.0.0.1:port on Linux. Address-in-use is false. Invalid
+# ports, permission failures and unsupported platforms are errors.
+# This operation closes its socket before returning and never listens or
+# connects. The observation does not reserve the port for future use.
+@intrinsic("net.ipv4_loopback_port_available")
+pub fn ipv4_loopback_port_available(port: i32) -> Result<bool, text>
+
 # Open a socket, bind it and listen, in one step.
 #
 # `host` is numeric, empty, or "localhost". Binding never resolves a name
@@ -37,17 +45,88 @@ import nil.std.core
 # that path is both a blocking call and a way to end up listening somewhere
 # unintended. Empty means every interface — right behind a firewall or a
 # reverse proxy, and wrong on a laptop on a shared network. The caller
-# chooses; this does not choose for them.
+# chooses; this does not choose for them. The wildcard and localhost aliases
+# select IPv4. An explicit native IPv6 address selects an IPv6-only socket.
 #
 # A backlog below one becomes 128. The kernel clamps the ceiling regardless.
 @intrinsic("net.listen")
 pub fn listen(host: text, port: i32, backlog: i32) -> Result<i64, text>
+
+# Listen for TLS on one explicit numeric IP address. Native IPv6 listeners
+# are IPv6-only. Supply the leaf and optional intermediates as PEM text in
+# that order, with a matching unencrypted
+# private key supplied as PEM text. The runtime validates the identity before
+# binding, sets a TLS 1.2 minimum, and never presents a plaintext stream.
+# Accept returns a nonblocking TLS connection. Complete poll_tls before
+# receive or send_some. The caller supplies its handshake and shutdown
+# deadlines. This transport does not require a client certificate.
+@intrinsic("net.listen_tls")
+pub fn listen_tls(host: text, port: i32, backlog: i32, certificate_chain_pem: text, private_key_pem: text) -> Result<i64, text>
 
 # Bind an explicitly shared listener. Every listener sharing the endpoint must
 # opt in before binding; setting reuse-port after listen cannot do this.
 # Uses SO_REUSEPORT on Linux/macOS; unsupported hosts return Result.Error.
 @intrinsic("net.listen_reuse_port")
 pub fn listen_reuse_port(host: text, port: i32, backlog: i32) -> Result<i64, text>
+
+# Start a nonblocking Unix-domain stream listener on Linux. The directory must
+# belong to this account, have mode 0700, and match its inspected identity.
+# The filename is one non-existing entry. Its mode is 0600, and closing the
+# handle removes the original socket entry if it is still there.
+@intrinsic("net.listen_private_unix")
+pub fn listen_private_unix(directory: text, identity: text, filename: text, backlog: i32) -> Result<i64, text>
+
+# Open a nonblocking connection to one private mode-0600 socket in a verified
+# mode-0700 Linux directory. Links, a replaced root or endpoint, and peers
+# owned by another account are rejected. A full queue returns an error.
+@intrinsic("net.connect_private_unix")
+pub fn connect_private_unix(directory: text, identity: text, filename: text) -> Result<i64, text>
+
+# Inspect a Linux Unix-stream peer below a verified mode-0700 owned root.
+# Intermediate directories must be owned and disallow group/other writes.
+# The nonblocking connection is closed without sending application data.
+# The receipt records the kernel peer credentials and socket pathname revision.
+pub struct ProtectedUnixPeer
+    pid: i64
+    uid: i64
+    endpoint_identity: text
+    endpoint_revision: text
+end struct
+
+@intrinsic("net.inspect_protected_unix_peer")
+pub fn inspect_protected_unix_peer(directory: text, identity: text, relative: text) -> Result<ProtectedUnixPeer, text>
+
+@intrinsic("net.connect_verified_unix_peer")
+fn _connect_verified_unix_peer(directory: text, identity: text, relative: text, pid: i64, uid: i64,
+                               endpoint_identity: text, endpoint_revision: text) -> Result<i64, text>
+
+# Hold a nonblocking stream only if the rooted endpoint and connected peer
+# match the inspected receipt. An accepted handle stays connected to that peer
+# even if the pathname changes later. Use receive, send_some and close as with
+# other nonblocking streams.
+pub fn connect_verified_unix_peer(directory: text, identity: text, relative: text, expected: ProtectedUnixPeer) -> Result<i64, text>
+    return _connect_verified_unix_peer(directory, identity, relative, expected.pid, expected.uid,
+                                       expected.endpoint_identity, expected.endpoint_revision)
+end fn
+
+# Reserve one anonymous output pipe attached to a verified Linux Unix stream.
+# The runtime holds both descriptors and exposes only an opaque pipe handle.
+@intrinsic("net.open_verified_output_pipe")
+pub fn open_verified_output_pipe(stream: i64) -> Result<i64, text>
+
+# Send the pipe writer with the first bytes of a message. A positive count
+# transfers it once and closes the local writer; finish any partially sent
+# message with send_some. A would-block result leaves the writer available.
+@intrinsic("net.send_with_output_pipe")
+pub fn send_with_output_pipe(stream: i64, pipe: i64, data: text) -> Result<i64, text>
+
+# Read at most 65536 bytes without blocking, using the same received buffer
+# and count conventions as receive. The reader survives closing the stream.
+@intrinsic("net.receive_output_pipe")
+pub fn receive_output_pipe(pipe: i64, maximum_bytes: i64) -> Result<i64, text>
+
+@intrinsic("net.close_output_pipe")
+pub fn close_output_pipe(pipe: i64) -> Result<i64, text>
 
 # Wait for a connection and return a handle to it.
 #
@@ -103,11 +182,34 @@ pub fn poll_connect(handle: i64) -> Result<i64, text>
 @intrinsic("net.begin_tls")
 pub fn begin_tls(handle: i64, peer_name: text, ca_file: text) -> Result<i64, text>
 
-# Reports 0 while the handshake is pending and 1 when it is verified. A TLS
-# failure closes the socket. Use receive/send_some after verification and
+# Start TLS using an explicit SHA-256 pin of the peer's DER leaf certificate.
+# The pin is sha256/ followed by the padded base64 digest. Get it from a
+# trusted source. DNS peer names are used for SNI. This mode authenticates
+# the exact pinned leaf and works with self-signed certificates.
+# No application bytes can be sent or received before poll_tls verifies the
+# pin. An invalid pin or handshake failure closes the socket.
+@intrinsic("net.begin_tls_pinned")
+pub fn begin_tls_pinned(handle: i64, peer_name: text, leaf_pin: text) -> Result<i64, text>
+
+# Reports 0 while either TLS handshake is pending and 1 when it is complete.
+# An outbound handshake verifies the configured peer identity. A TLS
+# failure closes the socket. Use receive/send_some after completion and
 # close at any time to cancel. Available in TLS-enabled Linux interpreter builds.
 @intrinsic("net.poll_tls")
 pub fn poll_tls(handle: i64) -> Result<i64, text>
+
+# Read the readiness flag needed by a pending TLS operation. The return is
+# ready_readable or ready_writable, or zero when no operation needs a retry.
+# The watch interest is still set by the caller.
+@intrinsic("net.tls_interest")
+pub fn tls_interest(handle: i64) -> Result<i64, text>
+
+# Send and receive TLS close-notify without blocking. Call on an established
+# stream after sending all application data. Returns zero while waiting for
+# tls_interest and one on complete shutdown. The handle remains owned until
+# close. Any failure closes the socket; ordinary close may cancel at any time.
+@intrinsic("net.shutdown_tls")
+pub fn shutdown_tls(handle: i64) -> Result<i64, text>
 
 # -----------------------------------------------------------------------------
 # Reading and writing
@@ -262,6 +364,7 @@ pub fn watch_count() -> i64
 # A socket closed since the last wait is dropped from the watch set rather
 # than polled, so a loop that forgets to unwatch a connection it closed is
 # untidy rather than broken.
+# A readable TLS watch includes decrypted data buffered by the TLS session.
 @intrinsic("net.wait")
 pub fn wait(timeout_milliseconds: i64) -> Result<i64, text>
 

@@ -25,8 +25,7 @@
 # The interpreter backs the file, stream, path, and console declarations.
 # Console output, line input, and flushing also support native execution.
 # Other native I/O coverage is scoped by the standard-library documentation.
-# The unbuilt compression prototype is preserved under experimental/ and is
-# not part of the active SDK.
+# The interpreter provides bounded zlib streams through compression.ny.
 #
 # Cross-refs:
 #   nil.std.core  — Result<T,E>, IDisposable
@@ -45,3 +44,4 @@ import nil.std.io.path
 import nil.std.io.binary
 import nil.std.io.varint
 import nil.std.io.checksum
+import nil.std.io.compression

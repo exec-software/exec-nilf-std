@@ -678,6 +678,100 @@ pub fn substring(s: text, start: i64, length: i64) -> text
     return s.substr(start as i32, length as i32)
 end fn
 
+# Count LF-delimited lines, including the empty line after a terminal LF.
+# Empty text has one line, as with a split retaining empty fields. No buffer
+# is allocated for individual lines. Interpreter support.
+@intrinsic("text.line_count")
+pub fn line_count(content: text) -> i64
+
+# Return bounded well-formed UTF-8 without splitting a Unicode scalar. Use
+# zero for both line numbers to copy a prefix. Otherwise lines are numbered
+# from one, inclusive, and a zero end means the end of the input.
+# Appends a truncation marker when the excerpt reaches the UTF-16 limit.
+# Interpreter support.
+@intrinsic("text.excerpt")
+pub fn excerpt(s: text, first_line: i64, last_line: i64, utf16_limit: i64) -> text
+
+pub struct LiteralReplacement
+    content: text
+    matches: i64
+end struct
+
+# Replace the first or all non-overlapping literal byte matches. The returned
+# count describes every match, even when only the first is replaced. The
+# result must fit maximum_bytes (0..512 MiB) before storage is allocated.
+# Empty needles are invalid. Interpreter support.
+@intrinsic("text.replace_literal")
+pub fn replace_literal(s: text, needle: text, replacement: text, replace_all: bool, maximum_bytes: i64) -> Result<LiteralReplacement, text>
+
+# Collapse each run of language whitespace to one space. Optionally fold ASCII
+# uppercase letters, preserving other scalars. Expects well-formed UTF-8.
+# Interpreter support.
+@intrinsic("text.fold_whitespace")
+pub fn fold_whitespace(s: text, lower_ascii: bool) -> text
+
+# Count UTF-16 code units in well-formed UTF-8; supplementary scalars count
+# twice. Rejects malformed UTF-8. Interpreter support.
+@intrinsic("text.utf16_length")
+pub fn utf16_length(s: text) -> i64
+
+# Unicode 15.0 default lowercase conversion. Includes full mappings and
+# contextual final sigma. Expects well-formed UTF-8 of at most 16 MiB.
+# Interpreter support.
+@intrinsic("text.lowercase_unicode")
+pub fn lowercase_unicode(s: text) -> text
+
+# Extract contiguous Unicode letter/number/underscore words in input order.
+# The minimum counts Unicode scalars. Expects at most 1 MiB of well-formed UTF-8
+# and a minimum between 1 and 1 MiB. Interpreter support.
+@intrinsic("text.unicode_words")
+pub fn unicode_words(s: text, minimum_scalars: i64) -> array<text>
+
+# Search for an exact byte sequence, with an empty needle matching any text.
+# Interpreter support.
+@intrinsic("text.contains_literal")
+pub fn contains_literal(s: text, needle: text) -> bool
+
+# The byte-offset equivalent of index_of_from, bounded to inputs up to 512 MiB.
+# Clamps the start into the text, returns it for an empty needle, and uses -1
+# for an absent match. Bytes are searched exactly, including embedded NUL.
+# Interpreter support.
+@intrinsic("text.index_of_literal_from")
+pub fn index_of_literal_from(s: text, needle: text, start_index: i64) -> i64
+
+# Remove the same ASCII whitespace as trim from both ends of up to 512 MiB.
+# This operation preserves all other bytes, including embedded NUL.
+# Interpreter support.
+@intrinsic("text.trim_ascii")
+pub fn trim_ascii(s: text) -> text
+
+# Take a prefix of well-formed UTF-8 using a UTF-16 code-unit budget. The
+# prefix always ends at a scalar boundary, even when the last scalar uses
+# a surrogate pair and the budget has room for only one more code unit.
+pub fn prefix_utf16(s: text, limit: i64) -> text
+    if limit <= 0 then return "" end if
+    if s.len() as i64 <= limit then return s end if
+    let bytes = to_bytes(s)
+    let mut offset: i64 = 0
+    let mut units: i64 = 0
+    while offset < bytes.len() as i64 and units < limit do
+        let head = bytes[offset] as i64
+        let mut width: i64 = 1
+        if head >= 240 then
+            if units == limit - 1 then break end if
+            width = 4
+            units = units + 1
+        else if head >= 224 then
+            width = 3
+        else if head >= 192 then
+            width = 2
+        end if
+        offset = offset + width
+        units = units + 1
+    end while
+    return substring(s, 0, offset)
+end fn
+
 pub fn char_at(s: text, index: i64) -> text
     if index < 0 or index >= s.len() as i64 then
         return ""
@@ -836,8 +930,49 @@ pub fn try_from_bytes(data: array<u8>) -> Result<text, text>
     return Result.Ok(from_bytes(data))
 end fn
 
+# Decode strict UTF-8 from bytes without normalization. Set allow_nul to false
+# for text protocols that reserve NUL. Supported by the interpreter.
+@intrinsic("text.decode_utf8")
+pub fn decode_utf8(data: array<u8>, allow_nul: bool) -> Result<text, text>
+
 # Copy up to 512 MiB of text into a fresh byte array. Preserve every byte,
 # including non-UTF-8 sequences and any NUL in interpreter text. The array
 # excludes the native text terminator.
 @intrinsic("text.to_bytes")
 pub fn to_bytes(s: text) -> array<u8>
+
+# Check Unicode scalar encodings without normalizing them. Set allow_nul to
+# false before transferring external bytes into a NUL-free text protocol.
+pub fn is_valid_utf8(data: array<u8>, allow_nul: bool) -> bool
+    let size = data.len()
+    let mut index = 0
+    while index < size do
+        let first = data[index] as i32
+        if first <= 127 then
+            if first == 0 and not allow_nul then return false end if
+            index = index + 1
+            continue
+        end if
+        if first < 194 or first > 244 then return false end if
+        let mut width = 2
+        if first >= 240 then
+            width = 4
+        else if first >= 224 then
+            width = 3
+        end if
+        if width > size - index then return false end if
+        let second = data[index + 1] as i32
+        if (first == 224 and second < 160) or (first == 237 and second >= 160) or
+           (first == 240 and second < 144) or (first == 244 and second > 143) then
+            return false
+        end if
+        let mut following = 1
+        while following < width do
+            let continuation = data[index + following] as i32
+            if continuation < 128 or continuation > 191 then return false end if
+            following = following + 1
+        end while
+        index = index + width
+    end while
+    return true
+end fn

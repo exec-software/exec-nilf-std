@@ -42,9 +42,9 @@ averaging, nonfinite compatibility behavior and numerical accuracy limits.
 
 ```text
 nilstd/
-  src/           Ny and Matrix sources organized as 19 logical modules
+  src/           Ny and Matrix sources grouped by logical module
   native/        14 preserved C and C++ interoperability shims
-  tests/         8 preserved design-era library tests
+  tests/         library and interpreter fixtures
   experimental/  65 quarantined Ny sources excluded from the SDK
 ```
 
@@ -52,11 +52,10 @@ The active tree uses neutral family folders: `nil.std.io` lives under
 `nilstd/src/io`. Public imports use `nil.std.*`; legacy `ny.lang.*` spellings
 remain aliases of the same module identities.
 
-The active logical modules are `prelude` and `nil.std.core`, `collections`,
-`datetime`, `db`, `diagnostics`, `io`, `markup`, `math`, `net`, `nildata`, `reflection`, `runtime`,
-`security`, `system`, `testing`, `text`, `threading`, and `ui`. Quarantine is broader than parser
-failure: an experimental source may compile yet still lack complete language
-semantics, an executable provider, or behavioral evidence.
+See the [SDK inventory](../../README.md#sdk-coverage) for the active families.
+The [desktop library guide](desktop.md) documents bounded I/O, supervised
+processes, local transport, data formats and provider requirements.
+Experimental sources can compile even when a host provider is unavailable.
 
 The distributable SDK uses a separate, consumer-facing layout:
 
@@ -275,13 +274,10 @@ installed `nilstd`/`nillib` consumers through those routes plus both standalone
 assembler/linker pipelines. A guarded binary-record fixture combines varints,
 fixed-width encoding, and CRC, including detection of a one-bit change.
 
-Each active `nil.std` family has at least one exact-output fixture through
-textual and binary NIL, but those fixtures establish selected behavior rather
-than every declaration in a family. The aggregate `prelude` has strict
-compile/package coverage, not its own standalone behavior oracle. JSON, broad
-concurrency/threading, compression, cryptographic hashing and encryption remain
-experimental, and active `nil.std.system` does not include subprocess execution
-or agent messaging.
+Textual and binary NIL fixtures cover selected library behavior. The
+aggregate `prelude` has strict compile and package coverage. The desktop
+fixtures exercise both `nil.std.system.process` and `nil.std.process`.
+Codec, TLS and desktop service availability depends on the build and host.
 
 TCP stream sockets are active as of `nil.std.net.socket`, and secure random
 values as of `nil.std.security.random`; their contracts are checked by

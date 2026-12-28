@@ -11,6 +11,7 @@
 #     operating system (random.ny). The only unpredictable source in the
 #     standard library; nil.std.math is MINSTD and is not one.
 #   - Keyring: key material handling (keyring.ny)
+#   - OpenSSL operations: HMAC-SHA-256 and Ed25519 verification
 #   - ChaCha20: the RFC 8439 stream cipher, in pure Ny (chacha20.ny)
 #   - Poly1305: the RFC 8439 one-time MAC, in pure Ny (poly1305.ny)
 #   - ChaCha20-Poly1305: the RFC 8439 AEAD construction, in pure Ny
@@ -45,3 +46,5 @@ import nil.std.security.chacha20
 import nil.std.security.poly1305
 import nil.std.security.chacha20_poly1305
 import nil.std.security.kdf
+import nil.std.security.mac
+import nil.std.security.signatures

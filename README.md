@@ -6,7 +6,7 @@ database, testing and desktop APIs. Browse the
 names, examples and the execution routes supported by each API.
 
 Paths below start at this repository's root, mounted as `nilstd/` in
-[NIL Framework](https://github.com/exec-software/exec-nil-framework).
+[NIL Framework](https://github.com/exec-software/exec-nilf).
 
 ## Layout
 
@@ -30,9 +30,16 @@ live in the framework checkout as separate packages under
 ## SDK coverage
 
 The library includes the aggregate `prelude` and the `nil.std` families
-`core`, `collections`, `datetime`, `db`, `diagnostics`, `game`, `io`,
-`markup`, `math`, `net`, `nildata`, `nilmarkup`, `reflection`, `runtime`,
-`security`, `system`, `testing`, `text`, `threading` and `ui`.
+`audio`, `collections`, `core`, `datetime`, `db`, `diagnostics`, `game`,
+`image`, `io`, `markup`, `math`, `model`, `net`, `nildata`, `nilmarkup`,
+`process`, `reflection`, `runtime`, `security`, `system`, `testing`, `text`,
+`threading`, `ui` and `version`.
+
+See the [desktop library contracts](docs/standard-library/desktop.md) for
+bounded directory listings, versioned file updates, process supervision,
+local transport, data formats and provider requirements. The
+[decision record](docs/design/NIL-0198-desktop-library.md) includes the
+Ny and Matrix verification command.
 
 The SDK packaging gate compiles every logical module with normal
 type checking, emits a NIL library (v2, or v4 when carrying classes), and fails
@@ -54,7 +61,7 @@ Matrix contributes checked arrays and text spans, sorting, reflection
 values, vector helpers, random generators, testing helpers and the desktop
 UI library. Both front ends can consume those modules. SDK builds exclude
 `experimental/`. The local Ny tests are separate from the framework's
-[route tests](https://github.com/exec-software/exec-nil-framework/tree/master/tests/routes).
+[route tests](https://github.com/exec-software/exec-nilf/tree/master/tests/routes).
 Native shims have their own provider and platform requirements.
 
 ### API coverage
@@ -71,7 +78,7 @@ escaping for checked markup blocks in Ny and Matrix. See the
 [markup contract](docs/standard-library/markup.md) for supported HTML contexts
 and the explicit trusted `raw` bypass.
 
-`nil.std.nilmarkup` reads NILMarkup documents ([NIL-0037](https://github.com/exec-software/exec-nil-framework/blob/master/docs/design/NIL-0037-nilmarkup.md)):
+`nil.std.nilmarkup` reads NILMarkup documents ([NIL-0037](https://github.com/exec-software/exec-nilf/blob/master/docs/design/NIL-0037-nilmarkup.md)):
 prose in Markdown's inline spelling, plus named blocks whose bodies are NILData
 fields. Nothing in it executes anything — a `run` block is declared, and a
 `result` carries the hash of the source it came from, so recorded output rots
@@ -137,11 +144,11 @@ invalid-path rejection through both LLVM JIT and AOT. The direct
 Linux remains the release-qualification target. The Windows development SDK
 has installed-consumer evidence across interpreter, bundle, JIT, AOT, and
 standalone assembler/linker routes; see the
-[Windows port notebook](https://github.com/exec-software/exec-nil-framework/blob/master/notebook/2026-11-02-windows-port.md) for its exact
+[Windows port notebook](https://github.com/exec-software/exec-nilf/blob/master/notebook/2026-11-02-windows-port.md) for its exact
 source and tested surfaces. This is not whole-library or bare-host Windows
 certification. Intel and Apple Silicon macOS now have native build and selected
 VM/JIT/AOT execution evidence, but full library and installed-SDK parity remains
-open; see the [platform support matrix](https://github.com/exec-software/exec-nil-framework/blob/master/docs/platform-support.md). Windows secure
+open; see the [platform support matrix](https://github.com/exec-software/exec-nilf/blob/master/docs/platform-support.md). Windows secure
 file operations still have weaker parent-directory/namespace guarantees than
 the POSIX descriptor-relative implementation. Windows AOT linking uses the
 bounded argument-vector process runner, not a shell command. The optional GTK
@@ -413,7 +420,7 @@ library rather than a complete or stable one.
 
 ## Source package
 
-[NIL Framework](https://github.com/exec-software/exec-nil-framework) mounts this
+[NIL Framework](https://github.com/exec-software/exec-nilf) mounts this
 unit at `nilstd`. The [Execute project](djinn.nilf-std.nildata) and
 [version](version) identify the source archive independently of SDK releases.
 

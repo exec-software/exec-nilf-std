@@ -1,5 +1,7 @@
 module nil.std.collections
 
+import nil.std.core
+
 # Runtime-backed array primitives. Intrinsic declarations intentionally have
 # no fallback body; their annotations provide the implementation.
 # Element kinds include i32, i64, u8, bool, f32, f64, text, and supported structural
@@ -27,6 +29,13 @@ end fn
 
 @intrinsic("array.new_u8")
 pub fn new_u8(size: i32, value: u8) -> array<u8>
+end fn
+
+# Return the unchanged prefix followed by data XORed with the repeating key.
+# The first byte of data uses the first byte of key. Inputs are unchanged.
+# The key must be nonempty. The key and output each have a 32 MiB limit.
+@intrinsic("bytes.xor_repeating")
+pub fn xor_repeating_bytes(data: array<u8>, key: array<u8>, prefix: array<u8>) -> Result<array<u8>, text>
 end fn
 
 @intrinsic("array.get")
