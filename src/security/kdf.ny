@@ -4,9 +4,9 @@
 # =============================================================================
 #
 # The key-derivation layer the vault and warehouse key story is built on
-# (exec-startkit decision 0005): a passphrase-wrapped root key needs PBKDF2 to turn
-# a passphrase into an unwrap key, and per-database keys need HKDF to derive
-# from the root key.  Both rest on HMAC-SHA256.
+# (exec-startkit decision record 0005): a passphrase-wrapped root key needs
+# PBKDF2 to turn a passphrase into an unwrap key, and per-database keys need
+# HKDF to derive from the root key.  Both rest on HMAC-SHA256.
 #
 # Pure Ny, built on the sha256_hex intrinsic in nil.std.io.  No native
 # dependency beyond SHA-256 itself.  Everything is expressed in lowercase hex,
@@ -77,7 +77,7 @@ end fn
 fn kdf_hex_encode(data: array<u8>) -> text
     let mut out = ""
     let mut i: i32 = 0
-    let len = length(data)
+    let len = nil::std::collections::length(data)
     while i < len do
         let b = get_u8(data, i) as i32
         out = out + KDF_HEX_ALPHABET.substring(b / 16, 1)
@@ -91,7 +91,7 @@ end fn
 
 # XOR two equal-length byte arrays, returning a new array.
 fn kdf_xor(a: array<u8>, b: array<u8>) -> array<u8>
-    let len = length(a)
+    let len = nil::std::collections::length(a)
     let mut out = new_u8(len, 0 as u8)
     let mut i: i32 = 0
     while i < len do
@@ -103,8 +103,8 @@ end fn
 
 # Concatenate two byte arrays.
 fn kdf_concat(a: array<u8>, b: array<u8>) -> array<u8>
-    let la = length(a)
-    let lb = length(b)
+    let la = nil::std::collections::length(a)
+    let lb = nil::std::collections::length(b)
     let mut out = new_u8(la + lb, 0 as u8)
     let mut i: i32 = 0
     while i < la do
@@ -132,7 +132,7 @@ end fn
 # left-pad with zeros to exactly the block size.  Returns the padded key bytes.
 fn kdf_hmac_pad_key(key: array<u8>) -> array<u8>
     let mut k = key
-    if length(k) > KDF_SHA256_BLOCK then
+    if nil::std::collections::length(k) > KDF_SHA256_BLOCK then
         # Hash the long key down to 32 bytes, then back to an array.
         let hashed_hex = kdf_sha256_hex_bytes(k)
         let decoded = kdf_hex_decode(hashed_hex)
@@ -141,7 +141,7 @@ fn kdf_hmac_pad_key(key: array<u8>) -> array<u8>
         end if
     end if
     let mut padded = new_u8(KDF_SHA256_BLOCK, 0 as u8)
-    let kl = length(k)
+    let kl = nil::std::collections::length(k)
     let mut i: i32 = 0
     while i < kl do
         set_u8(padded, i, get_u8(k, i))
@@ -227,7 +227,8 @@ end fn
 
 # PBKDF2-HMAC-SHA256(passphrase, salt, iterations, key_length_bytes), all the
 # passphrase and salt given as hex, the result as hex.  This turns a passphrase
-# into the key that unwraps the vault's root key (decision 0005).
+# into the key that unwraps the vault's root key (exec-startkit decision
+# record 0005).
 #
 #   F(P, S, c, dkLen) = T1 || T2 || ... || TdkLen/hlen
 #   Ti = U1 ^ U2 ^ ... ^ Uc,  U1 = PRF(P, S || INT(i)),  U2 = PRF(P, U1), ...
@@ -377,7 +378,7 @@ end fn
 
 # HKDF(salt, ikm, info, length) -> output key material, as hex.  Extract then
 # expand, the two-step construction of RFC 5869.  This derives a per-database
-# key from the root key (decision 0005).
+# key from the root key (exec-startkit decision record 0005).
 pub fn kdf_hkdf_hex(salt_hex: text, ikm_hex: text, info_hex: text, length: i32) -> Result<text, text>
     let prk = kdf_hkdf_extract_hex(salt_hex, ikm_hex)
     return kdf_hkdf_expand_hex(prk, info_hex, length)
