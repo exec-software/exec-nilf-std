@@ -29,11 +29,17 @@ live in the framework checkout as separate packages under
 
 ## SDK coverage
 
-The active tree contains 97 sources (82 Ny and 15 Matrix) in 22 logical SDK
-modules. These include `prelude` and the `nil.std` families
-`core`, `collections`, `datetime`, `db`, `diagnostics`, `game`, `io`,
-`markup`, `math`, `net`, `nildata`, `nilmarkup`, `reflection`, `runtime`,
-`security`, `system`, `system.process`, `testing`, `text`, `threading` and `ui`.
+The library includes the aggregate `prelude` and the `nil.std` families
+`audio`, `collections`, `core`, `datetime`, `db`, `diagnostics`, `game`,
+`image`, `io`, `markup`, `math`, `model`, `net`, `nildata`, `nilmarkup`,
+`process`, `reflection`, `runtime`, `security`, `system`, `system.process`, `testing`, `text`,
+`threading`, `ui` and `version`.
+
+See the [desktop library contracts](docs/standard-library/desktop.md) for
+bounded directory listings, versioned file updates, process supervision,
+local transport, data formats and provider requirements. The
+[decision record](docs/design/NIL-0224-desktop-library.md) includes the
+Ny and Matrix verification command.
 
 The SDK packaging gate compiles every logical module with normal
 type checking, emits a NIL library (v2, or v4 when carrying classes), and fails

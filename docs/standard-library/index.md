@@ -1,7 +1,7 @@
 # Standard-library status
 
 Ny and Matrix share `nilstd`, one standard library compiled to NIL. Its active
-Ny and Matrix sources form 22 logical SDK modules, including `prelude` and
+Ny and Matrix sources form 29 logical SDK modules, including `prelude` and
 `nil.std.markup`.
 Support remains evidence-scoped. Focused fixtures exercise `nilstd` and `nillib`
 through textual/binary NIL, bundles, LLVM JIT and AOT, and standalone
@@ -42,9 +42,9 @@ averaging, nonfinite compatibility behavior and numerical accuracy limits.
 
 ```text
 nilstd/
-  src/           Ny and Matrix sources organized as 22 logical modules
+  src/           Ny and Matrix sources grouped by logical module
   native/        14 preserved C and C++ interoperability shims
-  tests/         Library fixtures and native host checks
+  tests/         library and interpreter fixtures
   experimental/  65 quarantined Ny sources excluded from the SDK
 ```
 
@@ -52,11 +52,10 @@ The active tree uses neutral family folders: `nil.std.io` lives under
 `nilstd/src/io`. Public imports use `nil.std.*`; legacy `ny.lang.*` spellings
 remain aliases of the same module identities.
 
-The active logical modules are `prelude` and `nil.std.core`, `collections`,
-`datetime`, `db`, `diagnostics`, `game`, `io`, `markup`, `math`, `net`, `nildata`, `nilmarkup`, `reflection`, `runtime`,
-`security`, `system`, `system.process`, `testing`, `text`, `threading`, and `ui`. Quarantine is broader than parser
-failure: an experimental source may compile yet still lack complete language
-semantics, an executable provider, or behavioral evidence.
+See the [SDK inventory](../../README.md#sdk-coverage) for the active families.
+The [desktop library guide](desktop.md) documents bounded I/O, supervised
+processes, local transport, data formats and provider requirements.
+Experimental sources can compile even when a host provider is unavailable.
 
 The distributable SDK uses a separate, consumer-facing layout:
 
@@ -302,11 +301,13 @@ installed `nilstd`/`nillib` consumers through those routes plus both standalone
 assembler/linker pipelines. A guarded binary-record fixture combines varints,
 fixed-width encoding, and CRC, including detection of a one-bit change.
 
-Each active `nil.std` family has at least one exact-output fixture through
-textual and binary NIL, but those fixtures establish selected behavior rather
-than every declaration in a family. The [public export contract](https://github.com/exec-software/exec-nilf/blob/master/tests/tools/public_exports_contract.py)
-checks both languages against the explicit `prelude`. General threading,
-compression and agent messaging remain outside this library.
+Textual and binary NIL fixtures cover selected library behavior. The
+aggregate `prelude` has strict compile and package coverage. The desktop
+fixtures exercise both `nil.std.system.process` and `nil.std.process`.
+Codec, TLS and desktop service availability depends on the build and host.
+
+The [public export contract](https://github.com/exec-software/exec-nilf/blob/master/tests/tools/public_exports_contract.py)
+checks both languages against the explicit `prelude`.
 
 Use [`nil.std.system.process`](../../src/system/process.ny) for external programs.
 `run` takes an argument array and a timeout in milliseconds. `run_wait` has no

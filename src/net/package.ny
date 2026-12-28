@@ -17,3 +17,6 @@ package nil.std.net
 import nil.std.net.http
 import nil.std.net.http_client
 import nil.std.net.socket
+import nil.std.net.idna
+import nil.std.net.interfaces
+import nil.std.net.tls_identity
