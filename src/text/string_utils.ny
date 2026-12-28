@@ -27,53 +27,37 @@ import nil.std.collections
 # Platform Intrinsics
 # =============================================================================
 
-# ASCII case folding, as a pair of parallel alphabets.
-#
-# These replace two `@interop("runtime")` declarations, `_char_code` and
-# `_char_from_code`, which existed only to turn a one-character text into a byte
-# and back so that 32 could be added to it. That interop has no versioned native
-# ABI, so every function built on them was interpreted-only: `to_upper`,
-# `to_lower`, `capitalize` and `title_case` all failed to lower with
-# "external interop library 'runtime' ... has no supported versioned native ABI".
-#
-# Finding a character's position in one alphabet and taking the same position
-# from the other needs no interop, lowers on both routes, and does not depend on
-# how text compares one character against another.
-const _ascii_upper: text = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
-const _ascii_lower: text = "abcdefghijklmnopqrstuvwxyz"
-
-fn to_upper_impl(s: text) -> text
+# Scan bytes once. Copy unchanged runs verbatim, including non-ASCII bytes.
+# The byte intrinsics are available to both interpreted and native programs.
+fn ascii_case_impl(s: text, first: text, last: text, delta: i64) -> text
     let mut result = ""
     let len = s.len()
+    let mut start = 0
     let mut i = 0
     while i < len do
         let c = s.substr(i, 1)
-        let at = index_of(_ascii_lower, c)
-        if at >= 0 then
-            result = result + substring(_ascii_upper, at, 1)
-        else
-            result = result + c
+        if c >= first and c <= last then
+            if start < i then
+                result = result + s.substr(start, i - start)
+            end if
+            result = result + from_byte(byte_at(s, i) + delta)
+            start = i + 1
         end if
         i = i + 1
     end while
+    if start == 0 then return s end if
+    if start < len then
+        result = result + s.substr(start, len - start)
+    end if
     return result
 end fn
 
+fn to_upper_impl(s: text) -> text
+    return ascii_case_impl(s, "a", "z", -32)
+end fn
+
 fn to_lower_impl(s: text) -> text
-    let mut result = ""
-    let len = s.len()
-    let mut i = 0
-    while i < len do
-        let c = s.substr(i, 1)
-        let at = index_of(_ascii_upper, c)
-        if at >= 0 then
-            result = result + substring(_ascii_lower, at, 1)
-        else
-            result = result + c
-        end if
-        i = i + 1
-    end while
-    return result
+    return ascii_case_impl(s, "A", "Z", 32)
 end fn
 
 fn trim_impl(s: text) -> text

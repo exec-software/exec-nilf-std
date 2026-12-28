@@ -38,6 +38,9 @@ main returns number begin paragraph
     when (nil.std.io::read-versioned-rooted-snapshot with folder, "stale", "a", 3).is-ok with nothing then give 6 end when
     when (nil.std.text::decode-utf8 with snapshot.content, no).unwrap with nothing does not equal "abc" then give 7 end when
     when (nil.std.text::index-of-literal-from with "abcabc", "ab", 1) does not equal 3 then give 8 end when
+    value header is nil.std.text::to-lower with "Content-TYPE"
+    when header does not equal "content-type" then give 22 end when
+    when (nil.std.text::to-upper with "café-42") does not equal "CAFé-42" then give 23 end when
 
     value decoded is (nil.std.security::decode-base64-bytes with "AP8=").unwrap with nothing
     when (the length of decoded) does not equal 2 then give 9 end when

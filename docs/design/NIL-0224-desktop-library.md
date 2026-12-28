@@ -11,6 +11,11 @@ accepts the source can still emit calls an older interpreter cannot resolve.
 The SDK also has existing callers that expect a one-argument directory
 listing and a synchronous process runner.
 
+HTTP consumers also fold many ASCII field names during one request. The
+old implementation searched a 26-byte alphabet for every input byte.
+That repeated work can exhaust a bounded interpreter's call or instruction
+budget before it serves even a small health response.
+
 ## Decision
 
 Keep the common contracts in the [standard library](../standard-library/desktop.md).
@@ -28,6 +33,12 @@ directly in the process declaration so a poll's nested optional result
 retains its fully qualified type in both frontends. Matrix must associate
 the comma in `Result of Option of number, text` with the outer result.
 
+Keep case conversion in Ny. Check the one-byte slice against the selected
+ASCII letter range. Use the shared byte intrinsics only for letters that
+change, copying intervening runs verbatim. Return the original text when
+unchanged. This also keeps capitalization and title case available on
+the native backend without an unversioned runtime import.
+
 ## Tradeoffs
 
 Consumers needing bounded directory enumeration must call the new name.
@@ -36,6 +47,11 @@ Platform-specific facilities and optional providers can have narrower
 availability than pure library functions. Callers must handle errors and
 check provider availability where supported. Compiling the library alone
 cannot establish OS or native backend behavior.
+
+The range test relies on byte ordering. ASCII conversion preserves length
+and leaves non-ASCII bytes unchanged. Unicode and locale-specific mappings
+are outside this contract. Long strings with many changes still require
+repeated concatenation.
 
 ## Verification
 
@@ -52,5 +68,9 @@ file limits, a direct command and a supervised child, bounded JSON, UTF-8,
 Base64, calendar boundaries, semantic version ordering and media metadata.
 The textual route also checks that the declared and imported nested
 result types carry the correct nominal identities in the emitted code.
+Case checks cover every byte, including embedded zero on the interpreter,
+malformed UTF-8, accented text and a Matrix HTTP field name. In the parent
+build run `ctest --test-dir build -R '^ny.routes.ascii-case$'` to check
+all nonzero bytes on the interpreter, bundle and enabled LLVM routes.
 Use `--compile-only` to check declarations on hosts without those providers.
 Regenerate the SDK's grouped standard library to check every module.
