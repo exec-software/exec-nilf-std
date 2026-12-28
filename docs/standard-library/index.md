@@ -1,7 +1,7 @@
 # Standard-library status
 
 Ny and Matrix share `nilstd`, one standard library compiled to NIL. Its active
-Ny and Matrix sources form logical SDK modules, including `prelude` and
+Ny and Matrix sources form 22 logical SDK modules, including `prelude` and
 `nil.std.markup`.
 Support remains evidence-scoped. Focused fixtures exercise `nilstd` and `nillib`
 through textual/binary NIL, bundles, LLVM JIT and AOT, and standalone
@@ -42,9 +42,9 @@ averaging, nonfinite compatibility behavior and numerical accuracy limits.
 
 ```text
 nilstd/
-  src/           Ny and Matrix sources organized as 19 logical modules
+  src/           Ny and Matrix sources organized as 22 logical modules
   native/        14 preserved C and C++ interoperability shims
-  tests/         8 preserved design-era library tests
+  tests/         Library fixtures and native host checks
   experimental/  65 quarantined Ny sources excluded from the SDK
 ```
 
@@ -53,8 +53,8 @@ The active tree uses neutral family folders: `nil.std.io` lives under
 remain aliases of the same module identities.
 
 The active logical modules are `prelude` and `nil.std.core`, `collections`,
-`datetime`, `db`, `diagnostics`, `io`, `markup`, `math`, `net`, `nildata`, `reflection`, `runtime`,
-`security`, `system`, `testing`, `text`, `threading`, and `ui`. Quarantine is broader than parser
+`datetime`, `db`, `diagnostics`, `game`, `io`, `markup`, `math`, `net`, `nildata`, `nilmarkup`, `reflection`, `runtime`,
+`security`, `system`, `system.process`, `testing`, `text`, `threading`, and `ui`. Quarantine is broader than parser
 failure: an experimental source may compile yet still lack complete language
 semantics, an executable provider, or behavioral evidence.
 
@@ -79,6 +79,32 @@ packages/ny.ui.mimic/
 Other opt-in experiments, including `ny.godot`, also live under
 `packages`. `nilaix` is a separate UI/AI integration sandbox.
 
+## Security reference tests
+
+Run `ctest --test-dir build -R '^nil[.]crypto-vectors$' --output-on-failure`
+after building the compiler and interpreter. The test requires explicit results
+from the Ny ChaCha20, Poly1305, AEAD and key derivation suites. To include
+the embedded VM that Djinn uses, run this from a Linux framework checkout.
+
+```sh
+python3 -I tests/tools/crypto_vectors_contract.py --also-bundle \
+  --compiler build/bin/nilcompiler --interpreter build/bin/nilinterpreter \
+  --nilstd nilstd/src --tests nilstd/tests
+```
+
+The stream example now checks all 114 ciphertext bytes. The former AEAD
+example used a four-byte associated-data field and stream-cipher inputs.
+It remains a supplemental test. The
+[RFC 8439 example](https://www.rfc-editor.org/rfc/rfc8439#section-2.8.2)
+now checks the complete ciphertext and tag and decrypts the published bytes
+through the same hex interface that Matrix uses. The key derivation suite
+uses the 131-byte [HMAC input](https://www.rfc-editor.org/rfc/rfc4231#section-4.7),
+both output blocks of the [PBKDF2 example](https://www.rfc-editor.org/rfc/rfc7914#section-11)
+and the repeated input byte from [HKDF case 1](https://www.rfc-editor.org/rfc/rfc5869#appendix-A.1).
+The previous 80-byte HMAC and incremental HKDF inputs remain additional tests. These checks establish
+agreement on the tested inputs. They do not certify applications or other
+backends.
+
 ## Testing
 
 `nil.std.testing` provides Boolean and scalar checks plus `require-some` and
@@ -97,8 +123,8 @@ keep application logic in Matrix; the shared runtime owns native resources.
 The provider uses GTK4 on Linux, Win32 on Windows and AppKit on macOS, returning
 an explanatory error when the required provider or a display is unavailable.
 See the [UI reference](ui.md)
-and the NIL² [counter](https://github.com/exec-software/exec-nil-framework/tree/master/examples/projects/nil2-counter) and
-[notes](https://github.com/exec-software/exec-nil-framework/tree/master/examples/projects/nil2-notes) applications.
+and the NIL² [counter](https://github.com/exec-software/exec-nilf/tree/master/examples/projects/nil2-counter) and
+[notes](https://github.com/exec-software/exec-nilf/tree/master/examples/projects/nil2-notes) applications.
 
 ## Games and application canvases
 
@@ -128,6 +154,7 @@ The active tree includes these deliberately scoped families:
 - checked hexadecimal decoding and bounded fixed-width binary reads/writes
 - canonical base-128 integers and bounded, incremental CRC-32
 - environment, program-argument, and configuration helpers plus safe-mode GC
+- captured and foreground execution with `nil.std.system.process`
 - deterministic SQL construction and HTTP protocol values
 - Base64/hex encoding under `nil.std.security`
 - timed suspension on interpreted and native routes under `nil.std.threading`
@@ -198,7 +225,7 @@ the `file_lock_is_held` ownership query,
 owner-only directory creation, private-entry metadata verdicts, and portable
 `sha256_hex`. The filesystem primitives have POSIX and Windows implementations;
 Windows durable publication and directory synchronization require local NTFS.
-The [Windows development campaign](https://github.com/exec-software/exec-nil-framework/blob/master/notebook/2026-11-21-windows-durable-parity.md)
+The [Windows development campaign](https://github.com/exec-software/exec-nilf/blob/master/notebook/2026-11-21-windows-durable-parity.md)
 passes the private-entry, locking and publication contracts, including installed
 Ny/Matrix VM, AOT and JIT routes against both `nilstd` and `nillib` in the
 unchanged `b564ef6` SDK. The qualification helper is pinned separately to
@@ -233,14 +260,14 @@ standard-library campaign, isolated PostgreSQL routes and installed
 debugger/checkpoint acceptance. AppKit desktop/input, native incremental reuse
 and allocation-retention checks also pass on both Macs. macOS uses AppKit;
 GTK is the Linux provider. See the
-[platform support matrix](https://github.com/exec-software/exec-nil-framework/blob/master/docs/platform-support.md) for the recorded scope.
+[platform support matrix](https://github.com/exec-software/exec-nilf/blob/master/docs/platform-support.md) for the recorded scope.
 Windows compiler AOT and standalone linking now launch argument vectors through
 `CreateProcessW` and embed UTF-8 process manifests in generated executables.
 Native Windows tests cover Unicode arguments and paths, shell metacharacters in
 output paths, and exact output bytes. This does not promote every file API's
 namespace or security behavior to parity: the API-specific file limitations
-above still apply. See the [Windows development workflow](https://github.com/exec-software/exec-nil-framework/blob/master/docs/getting-started/index.md#windows-development-sdk)
-and [platform behavior](https://github.com/exec-software/exec-nil-framework/blob/master/docs/platform-behavior.md).
+above still apply. See the [Windows development workflow](https://github.com/exec-software/exec-nilf/blob/master/docs/getting-started/index.md#windows-development-sdk)
+and [platform behavior](https://github.com/exec-software/exec-nilf/blob/master/docs/platform-behavior.md).
 
 Ny's byte boundary is intentionally wrapping rather than range-asserting.
 Explicit `as u8` conversion and writes to `array<u8>` or `ptr<u8>` retain the
@@ -277,11 +304,15 @@ fixed-width encoding, and CRC, including detection of a one-bit change.
 
 Each active `nil.std` family has at least one exact-output fixture through
 textual and binary NIL, but those fixtures establish selected behavior rather
-than every declaration in a family. The aggregate `prelude` has strict
-compile/package coverage, not its own standalone behavior oracle. JSON, broad
-concurrency/threading, compression, cryptographic hashing and encryption remain
-experimental, and active `nil.std.system` does not include subprocess execution
-or agent messaging.
+than every declaration in a family. The [public export contract](https://github.com/exec-software/exec-nilf/blob/master/tests/tools/public_exports_contract.py)
+checks both languages against the explicit `prelude`. General threading,
+compression and agent messaging remain outside this library.
+
+Use [`nil.std.system.process`](../../src/system/process.ny) for external programs.
+`run` takes an argument array and a timeout in milliseconds. `run_wait` has no
+timeout. Both capture bounded output and return the child's exit code.
+`run_foreground` inherits the terminal and returns the exit code. These calls
+start the requested program directly without interpreting a shell command.
 
 TCP stream sockets are active as of `nil.std.net.socket`, and secure random
 values as of `nil.std.security.random`; their contracts are checked by
@@ -291,13 +322,10 @@ draws an identifier per recovery has to be buildable natively; `random_bytes`
 returns arbitrary bytes, which can include NUL, and native text is a
 NUL-terminated ABI, so it stays interpreter-only. See the
 [socket reference](sockets.md) and the secure-random section of the
-[random reference](random.md). `http.send` and the higher-level transports —
-HTTP client and server, WebSocket, IMAP, SMTP — remain quarantined, now for
-want of a built provider rather than for want of a transport to build one on.
-
-The [database and networking capability boundary](database-networking.md)
-records the audited split between active deterministic builders and quarantined
-transport providers.
+[random reference](random.md). The [HTTP/1.1 client](http-client.md)
+runs on interpreter sockets. The older `http.send` design, the experimental HTTP
+server, WebSocket, IMAP and SMTP stay outside the SDK. See the [database and
+networking capability boundary](database-networking.md) for provider limits.
 
 ## Checked arrays
 
@@ -358,7 +386,7 @@ The output is `1` then `3`; the array becomes `[1, 1, 2, 3]`. Ny calls the same
 function as `try_copy_range(pixels, 0, pixels, 1, 3)`.
 
 The scalar test slice covers `i32`, `i64`, `u8`, `bool`, `f64`, and NUL-free
-`text`. The [tuple-array contract](https://github.com/exec-software/exec-nil-framework/blob/master/tests/tools/tuple_array_contract.py)
+`text`. The [tuple-array contract](https://github.com/exec-software/exec-nilf/blob/master/tests/tools/tuple_array_contract.py)
 adds generic construction, indexed/intrinsic access and overlapping checked
 copies with exact tuple schemas. Copies preserve tuple values and contained
 reference identities. Native arrays also support exact declared non-class records,
@@ -367,8 +395,8 @@ retains its record's shared mutable identity. Reads, fills and copies preserve
 that identity; replacing a slot leaves an already extracted record intact.
 Growth preserves array aliases, and garbage collection traces reachable record
 fields, including supported text, array and reference handles. This is shallow
-storage, not a recursive clone. The [record-array fixture](https://github.com/exec-software/exec-nil-framework/blob/master/tests/language/record-arrays.ny)
-and [contract harness](https://github.com/exec-software/exec-nil-framework/blob/master/tests/tools/native_record_array_contract.py) specify
+storage, not a recursive clone. The [record-array fixture](https://github.com/exec-software/exec-nilf/blob/master/tests/language/record-arrays.ny)
+and [contract harness](https://github.com/exec-software/exec-nilf/blob/master/tests/tools/native_record_array_contract.py) specify
 aliasing, generic schemas, initialized storage, checked overlap copies and lifetime
 behavior.
 
@@ -381,9 +409,9 @@ depth. They may be jagged: each child has its own length and capacity. Repeating
 filling, copying or gathering a child handle shares that child instead of cloning
 its rows. Mutating a child remains visible through its aliases; replacing an outer
 slot leaves an extracted child intact. GC traces nested children and enum payloads.
-The [enum fixtures](https://github.com/exec-software/exec-nil-framework/blob/master/tests/language/enum-arrays.ny),
-[nested-array fixtures](https://github.com/exec-software/exec-nil-framework/blob/master/tests/language/nested-arrays.ny), paired Matrix
-consumers and [contract harness](https://github.com/exec-software/exec-nil-framework/blob/master/tests/tools/enum_nested_array_contract.py)
+The [enum fixtures](https://github.com/exec-software/exec-nilf/blob/master/tests/language/enum-arrays.ny),
+[nested-array fixtures](https://github.com/exec-software/exec-nilf/blob/master/tests/language/nested-arrays.ny), paired Matrix
+consumers and [contract harness](https://github.com/exec-software/exec-nilf/blob/master/tests/tools/enum_nested_array_contract.py)
 specify identity, growth, initialized storage, aliases, lifetime and rejection
 behavior. Their native schema graphs must be finite and use supported payload and
 field layouts. Recursive nominal edges use shared handles; empty arrays and
@@ -396,13 +424,13 @@ Class arrays retain checked ancestor views and virtual dispatch. Exact
 Fresh class literals may insert checked upcasts, but existing arrays and reference
 wrappers remain invariant. These are aggregate handles, not binding cells or
 foreign pointers. Invalid class/reference reads fail instead of returning null.
-The [class/reference fixture](https://github.com/exec-software/exec-nil-framework/blob/master/tests/language/class-reference-arrays.ny) and
-[recursive fixture](https://github.com/exec-software/exec-nil-framework/blob/master/tests/language/recursive-arrays.ny), with their paired
+The [class/reference fixture](https://github.com/exec-software/exec-nilf/blob/master/tests/language/class-reference-arrays.ny) and
+[recursive fixture](https://github.com/exec-software/exec-nilf/blob/master/tests/language/recursive-arrays.ny), with their paired
 Matrix consumers, specify these boundaries. Native binary32 `f32` arrays use
 four-byte storage; interpreter arrays retain exact widened binary32 carriers.
 Both preserve exact element identity. Typed `new_f32`, `get_f32` and `set_f32` share
 the generic primitive contract; scalar conversions round to nearest, ties to even.
-Defaults are positive floating zero. See [scalar types](https://github.com/exec-software/exec-nil-framework/blob/master/docs/language-reference/types.md)
+Defaults are positive floating zero. See [scalar types](https://github.com/exec-software/exec-nilf/blob/master/docs/language-reference/types.md)
 for arithmetic, overflow, NaN and foreign-ABI limits.
 These storage contracts do not widen the query row/projection profile or certify
 all collection methods or platform SDKs.
@@ -419,7 +447,7 @@ The related `copy_to` guards on `list`, `queue`, `stack`, `hash_set`, and
 copies still panic with the existing collection-specific messages before any
 write. This fixes the extreme-offset overflow identified by the independent
 3D validation project. Its copied SDK remains a historical test subject. The
-[copy harness](https://github.com/exec-software/exec-nil-framework/blob/master/tests/tools/collection_copy_bounds.py) now runs all five
+[copy harness](https://github.com/exec-software/exec-nilf/blob/master/tests/tools/collection_copy_bounds.py) now runs all five
 collections on VM, JIT and AOT: 19 cases per collection and route, or 285 checks.
 HashSet and Dictionary use the record-array storage contract for their internal
 entries and copy destinations. This focused result does not certify every method
@@ -430,7 +458,7 @@ or element shape.
 `vec<T>.with_capacity(n)` now reserves backing-array storage while keeping the
 logical length at zero. `capacity()` reports real reserved slots. Clearing a
 vector retains that storage for reuse. Array reservation is available directly
-through [`array.reserve` and `array.capacity`](https://github.com/exec-software/exec-nil-framework/blob/master/docs/language-reference/types.md#arrays-and-pointers).
+through [`array.reserve` and `array.capacity`](https://github.com/exec-software/exec-nilf/blob/master/docs/language-reference/types.md#arrays-and-pointers).
 
 `queue<T>` uses a shared ring buffer: dequeue is O(1), enqueue is amortized O(1),
 and growth preserves FIFO order and aliases. The first enqueue into a queue
@@ -452,7 +480,7 @@ stable hash and equality behavior while stored.
 The `array-capacity`, `queue-ring` and `hashmap-buckets-scalar` fixtures exercise
 capacity, aliasing, growth, wraparound, collisions, minimum-i64 hashes, removal
 and reuse across all six execution routes. The Matrix queue has matching route
-coverage. The [record-key HashMap and record-queue fixture](https://github.com/exec-software/exec-nil-framework/blob/master/tests/language/hashmap-buckets.ny)
+coverage. The [record-key HashMap and record-queue fixture](https://github.com/exec-software/exec-nilf/blob/master/tests/language/hashmap-buckets.ny)
 also covers all six routes, including collision chains, removal, aliasing, reuse
 and queue elements without a default value. Enum and nested-array storage now has
 its own exact-type, aliasing and lifetime contract above; it does not independently
@@ -511,7 +539,7 @@ The two equal-depth entries stay in their original order. A shorter attribute
 array can reject that ordering through `None`; callers must handle that result
 before unwrapping it. The paired Ny and Matrix route fixtures cover ordering,
 stability, unchanged keys, fresh gathered storage, and all six exercised
-scalar gather types. See the [living findings](https://github.com/exec-software/exec-nil-framework/blob/master/matrix/docs/next-version-findings.md)
+scalar gather types. See the [living findings](https://github.com/exec-software/exec-nilf/blob/master/matrix/docs/next-version-findings.md)
 for remaining sorting and native collection work.
 
 ## Numeric value ordering
@@ -601,8 +629,9 @@ independently of their Ny escape spellings. Matrix retains its raw-string rules.
 The CMake install copies active `.ny`, `.matrix`, and `.mat` sources beneath the SDK's `nilstd`
 directory. `nilcompiler` discovers `nilstd` beside the installed root commands
 and also accepts `NIL_STDLIB_PATH`, `-I`, `--sdk`, or `--sdk-path` to select a
-source or SDK search root. `--no-stdlib` suppresses discovery. Library imports
-remain explicit while the project does not have a stable implicit prelude.
+source or SDK search root. `--no-stdlib` suppresses discovery. Use `import prelude` in Ny
+or `read prelude` in Matrix for the public names from `nil.std.core`. All imports
+remain explicit. See [re-exports](https://github.com/exec-software/exec-nilf/blob/master/docs/language-reference/modules.md#re-exports).
 
 The complete SDK builder compiles every installed source with normal type
 checking into the mirrored `nillib` tree. It does not use `--no-typecheck` and
@@ -630,8 +659,7 @@ For compiler smoke tests, use `--no-stdlib`: basic functions such as `println`
 are currently provided by compiler/runtime intrinsics and do not demonstrate
 that the broader source library is ready.
 
-At the varint/CRC SDK checkpoint, the aggregate `prelude` and all 14 `nil.std`
-module groups compile into checked NIL v2 libraries without `--no-typecheck`. Canonical
+Canonical
 `Option`/`Result` construction, matching, selected methods, nested values,
 iterators, successful unwraps, and invalid-unwrap failure are also exercised
 through textual and binary `nilinterpreter`. This does not complete the whole

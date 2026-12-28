@@ -77,7 +77,7 @@ end fn
 ```
 
 See the [Ny implementation](../../src/io/binary.ny) and
-[exact-byte fixture](https://github.com/exec-software/exec-nil-framework/blob/master/tests/language/checked-binary-runtime.ny). This is
+[exact-byte fixture](https://github.com/exec-software/exec-nilf/blob/master/tests/language/checked-binary-runtime.ny). This is
 a fixed-width encoding subset, not a streaming parser, allocation limiter,
 general serialization framework, or complete codec.
 
@@ -105,7 +105,7 @@ failure. It no longer substitutes bytes or returns partial data for malformed
 input. Use `try_hex_to_bytes` for recoverable validation of external input.
 
 The [conversion source](../../src/core/convert.ny) and
-[checked-hex fixture](https://github.com/exec-software/exec-nil-framework/blob/master/tests/language/checked-hex-runtime.ny) define the
+[checked-hex fixture](https://github.com/exec-software/exec-nilf/blob/master/tests/language/checked-hex-runtime.ny) define the
 exercised subset; this is not a blanket native-support claim for other
 `Convert` methods.
 
@@ -120,7 +120,7 @@ overflow. These operations do not validate or normalize Unicode text.
 The current native text ABI is NUL-free. Native compilation rejects embedded
 NUL literals before execution; it is not valid to treat native `text` as an
 arbitrary byte container. Use `array<u8>` for binary data, including zero
-bytes. The separate [embedded-NUL fixture](https://github.com/exec-software/exec-nil-framework/blob/master/tests/language/checked-hex-nul-runtime.ny)
+bytes. The separate [embedded-NUL fixture](https://github.com/exec-software/exec-nilf/blob/master/tests/language/checked-hex-nul-runtime.ny)
 exercises the decoder's rejection through interpreter routes, where such text
 is representable. It is not evidence of native embedded-NUL text support.
 

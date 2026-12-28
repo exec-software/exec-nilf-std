@@ -4,7 +4,7 @@
 durable checkpoint and a cooperative single-writer protocol. Ny and Matrix use
 the same runtime provider and checked results. POSIX and Windows providers are
 implemented and pass source-runtime checks. The [Windows development SDK
-campaign](https://github.com/exec-software/exec-nil-framework/blob/master/notebook/2026-11-21-windows-durable-parity.md) also passes installed
+campaign](https://github.com/exec-software/exec-nilf/blob/master/notebook/2026-11-21-windows-durable-parity.md) also passes installed
 checks against both source and binary libraries. This is not stable-release or
 power-cut qualification.
 Windows durable publication and directory synchronization require local NTFS.

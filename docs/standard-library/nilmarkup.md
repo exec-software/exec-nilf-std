@@ -1,6 +1,6 @@
 # nil.std.nilmarkup
 
-Documents that are read, never run. The notation is [NIL-0037](https://github.com/exec-software/exec-nil-framework/blob/master/docs/design/NIL-0037-nilmarkup.md).
+Documents that are read, never run. The notation is [NIL-0037](https://github.com/exec-software/exec-nilf/blob/master/docs/design/NIL-0037-nilmarkup.md).
 
 A NILMarkup document is prose in Markdown's inline spelling, plus named blocks
 for everything Markdown has no form for. Its one unusual property is that a
@@ -186,5 +186,5 @@ other target; that is not implemented here.
 ## Not `nil.std.markup`
 
 `nil.std.markup` is the escaping and rendering behind the `begin markup`
-literal ([NIL-0027](https://github.com/exec-software/exec-nil-framework/blob/master/docs/design/NIL-0027-structured-markup.md)) — it is about
+literal ([NIL-0027](https://github.com/exec-software/exec-nilf/blob/master/docs/design/NIL-0027-structured-markup.md)) — it is about
 emitting safe markup. This module is about reading documents.

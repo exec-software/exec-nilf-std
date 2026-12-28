@@ -101,8 +101,8 @@ integrity against an attacker. See the
 ## Evidence boundary
 
 These APIs are part of the active `ny.lang.io` module. The
-[CRC-32 fixture](https://github.com/exec-software/exec-nil-framework/blob/master/tests/language/checked-crc-runtime.ny) and
-[varint fixture](https://github.com/exec-software/exec-nil-framework/blob/master/tests/language/checked-varint-runtime.ny) pass all six
+[CRC-32 fixture](https://github.com/exec-software/exec-nilf/blob/master/tests/language/checked-crc-runtime.ny) and
+[varint fixture](https://github.com/exec-software/exec-nilf/blob/master/tests/language/checked-varint-runtime.ny) pass all six
 build-tree execution routes, including LLVM JIT and AOT. The latter also
 composes varints, fixed-width encoding, and CRC in a guarded binary record.
 Both fixtures also pass from installed `nilstd` and `nillib`, through those six
