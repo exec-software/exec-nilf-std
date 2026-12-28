@@ -1,6 +1,6 @@
 book tests.desktop-host
 
-read nil.std.core
+read everything from nil.std.core
 read nil.std.text
 read nil.std.io
 read nil.std.net
@@ -14,7 +14,16 @@ read nil.std.nildata
 read nil.std.security
 read nil.std.image.qr
 
+optional-count receives enabled as boolean returns Result of Option of number, text begin paragraph
+    when not enabled then give Result.Error holding "disabled" end when
+    give Result.Ok holding (Option.Some holding 2)
+end paragraph
+
 main returns number begin paragraph
+    value disabled is optional-count with no
+    when (disabled.unwrap-error with nothing) does not equal "disabled" then give 19 end when
+    value enabled is (optional-count with yes).unwrap with nothing
+    when (enabled.unwrap with nothing) does not equal 2 then give 20 end when
     value folder is nil.std.system::arg with 0
     value complete is (nil.std.io::directory-names with folder).unwrap with nothing
     when (complete.length with nothing) does not equal 2 then give 1 end when
@@ -49,7 +58,9 @@ main returns number begin paragraph
     value job is (nil.std.process::start-verified with folder, root.identity, command, arguments, "hi", 5000, 1024).unwrap with nothing
     variable attempts as number is 1000
     repeat while attempts is greater than 0
-        value pending is (nil.std.process::poll with job).unwrap with nothing
+        value polled is nil.std.process::poll with job
+        when polled.is-error with nothing then give 21 end when
+        value pending is polled.unwrap with nothing
         when pending.is-some with nothing then
             value outcome is pending.unwrap with nothing
             when outcome.exit-code does not equal 0 or outcome.stdout does not equal "hi" then give 16 end when

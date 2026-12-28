@@ -23,7 +23,10 @@ Preserve `directory_names(path)` and add `directory_names_bounded(path, limit)`
 for a checked array snapshot. The two contracts differ in their result type
 and limit behavior. Distinct names keep source lookup unambiguous. Retain
 `nil.std.system.process` for direct captured commands and add
-`nil.std.process` for jobs launched under a verified root.
+`nil.std.process` for jobs launched under a verified root. Import core
+directly in the process declaration so a poll's nested optional result
+retains its fully qualified type in both frontends. Matrix must associate
+the comma in `Result of Option of number, text` with the outer result.
 
 ## Tradeoffs
 
@@ -47,5 +50,7 @@ them in temporary directories, and checks that the listener removes its
 socket. The fixtures cover the two directory contracts, stale root handling,
 file limits, a direct command and a supervised child, bounded JSON, UTF-8,
 Base64, calendar boundaries, semantic version ordering and media metadata.
+The textual route also checks that the declared and imported nested
+result types carry the correct nominal identities in the emitted code.
 Use `--compile-only` to check declarations on hosts without those providers.
 Regenerate the SDK's grouped standard library to check every module.

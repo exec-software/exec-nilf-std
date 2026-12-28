@@ -20,6 +20,16 @@ def check(tools: Path, fixture: Path, binary: bool, compile_only: bool):
         if binary:
             command.append("--emit-binary-nil")
         subprocess.run([*command, fixture], cwd=temp, check=True, timeout=120)
+        if not binary and fixture.suffix == ".matrix":
+            # A small program can execute with unresolved generic metadata.
+            # Verify both sides of the Ny/Matrix boundary in the emitted NIL.
+            declarations = [line for line in image.read_text().splitlines()
+                            if line.startswith("function ")]
+            for function, inner in (("tests__desktop_host__optional_count", "i64"),
+                                    ("nil__std__process__poll", "nil::std::process::ProcessResult")):
+                signature, = (line for line in declarations if line.startswith(f"function {function}("))
+                expected = f"nil::std::core::Result<nil::std::core::Option<{inner}>,text>"
+                assert signature.endswith(f" -> {expected}:"), signature
         if compile_only:
             return
 

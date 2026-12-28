@@ -1,6 +1,8 @@
 @pragma once
 module nil.std.process
 
+import nil.std.core
+
 pub struct ProcessResult
     pub stdout: text
     pub stderr: text
