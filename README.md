@@ -38,7 +38,7 @@ The library includes the aggregate `prelude` and the `nil.std` families
 See the [desktop library contracts](docs/standard-library/desktop.md) for
 bounded directory listings, versioned file updates, process supervision,
 local transport, data formats and provider requirements. The
-[decision record](docs/design/NIL-0198-desktop-library.md) includes the
+[decision record](docs/design/NIL-0224-desktop-library.md) includes the
 Ny and Matrix verification command.
 
 The SDK packaging gate compiles every logical module with normal

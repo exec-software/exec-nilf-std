@@ -66,5 +66,5 @@ Check `nil.std.io::zlib_available()` and
   Image dimensions alone do not establish the integrity of pixel data.
   A GGUF result with a nonzero `required_bytes` needs more input.
 
-See [NIL-0198](../design/NIL-0198-desktop-library.md) for compatibility
+See [NIL-0224](../design/NIL-0224-desktop-library.md) for compatibility
 and executable checks.
