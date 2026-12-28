@@ -17,7 +17,7 @@ read what was typed  ·  give it back
 
 Everything above those is text written with `console.write`. Cursor movement,
 clearing, the alternate screen and colour are escape sequences, so they are not
-here; [`nil-shell`](https://github.com/exec-software/exec-nil-framework-shell)
+here; [`nil-shell`](https://github.com/exec-software/exec-nilf-shell)
 is the framework that composes them.
 
 ## Surface

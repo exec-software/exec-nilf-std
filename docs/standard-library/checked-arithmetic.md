@@ -61,7 +61,7 @@ checks each operation before evaluating it. Ordinary arithmetic operators
 retain their existing behavior. These checks run at execution time and
 require no proof solver.
 
-The [arithmetic contract](https://github.com/exec-software/exec-nil-framework/blob/master/tests/tools/checked_arithmetic_contract.py)
+The [arithmetic contract](https://github.com/exec-software/exec-nilf/blob/master/tests/tools/checked_arithmetic_contract.py)
 compares Ny and Matrix results against Python's arbitrary-precision integers.
 It covers both signs, zero, boundary products, invalid quotients, and the
 transition from a successful multiplication to an empty option.

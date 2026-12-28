@@ -23,33 +23,21 @@ result functions are the supported initial API. `ny.lang.db` remains an alias.
 
 ## `nil.std.net`
 
-The active package contains transport-independent HTTP method/status values,
-case-insensitive ASCII header lookup, and request/response construction. It has
-no network side effects and contains no `@intrinsic` or `@interop` declarations.
-`ny.routes.http-values-runtime` checks parsing, status classification, header
-replacement, bodies, and authentication-header construction in textual and
-binary NIL interpreter routes.
+The HTTP value helpers support method and status values, case-insensitive ASCII
+header lookup, and request and response construction. These operations do no
+network I/O. The status enum covers a common subset of HTTP codes.
 
-Network transports remain experimental:
+The interpreter provides [stream sockets](sockets.md) and a Matrix-authored
+[HTTP/1.1 client](http-client.md). The client exposes `request` and streaming
+response operations. Both Ny and Matrix can use these interfaces. Check the
+socket guide for optional TLS support and platform requirements. Native
+compilation of the HTTP value helpers does not establish native socket support.
 
-- `http.send` has no compiler opcode, interpreter dispatcher, or linked native
-  provider;
-- the `ml_nyhttp` and `ml_nyweb` C++ sources have no CMake build/install target
-  and are absent from the SDK;
-- socket source shims are preserved but likewise have no SDK target; and
-- WebSocket, IMAP, and SMTP sources depend on that unavailable socket layer and
-  still contain design-era placeholders.
-
-`ny.routes.reject-unbacked-db-net` verifies that the active packages do not
-silently re-export PostgreSQL connections or an HTTP client. Promotion requires
-a provider built into or shipped with the SDK, bounded failure behavior, and an
-integration fixture for every claimed execution route.
-
-The supported boundary is deliberately narrow. SQL builders do not validate
-schema identifiers, raw join fragments, empty table names, or statement
-completeness; those inputs must come from trusted program structure. The HTTP
-status enum is a useful common subset rather than a complete registry. Native database provider evidence is recorded in the linked contract; HTTP
-transport remains unimplemented.
+The legacy `http.send` design and the old C++ `ml_nyhttp` and `ml_nyweb`
+implementations stay outside the SDK. The experimental HTTP server, WebSocket,
+IMAP and SMTP sources are also excluded. Adding a provider requires explicit
+build or installation support, bounded failures and integration fixtures for
+each supported execution route.
 
 ## Compiler contracts exercised by these APIs
 

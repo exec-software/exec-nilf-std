@@ -32,7 +32,7 @@ live in the framework checkout as separate packages under
 The library includes the aggregate `prelude` and the `nil.std` families
 `audio`, `collections`, `core`, `datetime`, `db`, `diagnostics`, `game`,
 `image`, `io`, `markup`, `math`, `model`, `net`, `nildata`, `nilmarkup`,
-`process`, `reflection`, `runtime`, `security`, `system`, `testing`, `text`,
+`process`, `reflection`, `runtime`, `security`, `system`, `system.process`, `testing`, `text`,
 `threading`, `ui` and `version`.
 
 See the [desktop library contracts](docs/standard-library/desktop.md) for
@@ -45,17 +45,15 @@ The SDK packaging gate compiles every logical module with normal
 type checking, emits a NIL library (v2, or v4 when carrying classes), and fails
 atomically rather than publishing a partial set. Matrix sources retain their
 extensions in installed `nilstd` and embedded NIL interfaces, allowing both
-frontends to contribute to the same logical module. The aggregate `prelude`
-has strict compile/package coverage; the old bypassed per-file screen and
-prelude failure are superseded.
+frontends to contribute to the same logical module. Use `import prelude` in
+Ny or `read prelude` in Matrix. The [prelude](src/prelude.ny) explicitly
+re-exports the public names from `nil.std.core` with `pub use nil.std.core`.
+Direct module imports continue to work.
 
-That is compile/package evidence, not blanket runtime certification. Focused
-fixtures exercise selected surfaces from every active `nil.std` family with
-exact output through textual and binary NIL in `nilinterpreter`. The `prelude`
-itself has aggregate compile/package coverage rather than a standalone behavior
-oracle. The standard library as a whole has no package-wide native-route
-certification; the narrower native slices with direct evidence are identified
-below.
+The [public export contract](https://github.com/exec-software/exec-nilf/blob/master/tests/tools/public_exports_contract.py)
+checks separate Ny and Matrix consumers. Focused fixtures exercise selected
+surfaces from each active family through textual and binary NIL. Native
+coverage depends on the API, host and execution route documented below.
 
 Matrix contributes checked arrays and text spans, sorting, reflection
 values, vector helpers, random generators, testing helpers and the desktop
@@ -141,21 +139,14 @@ exact bytes, caller-bound rejection, no-clobber preservation, replacement, and
 invalid-path rejection through both LLVM JIT and AOT. The direct
 `native.runtime-abi` test covers the same versioned runtime boundary.
 
-Linux remains the release-qualification target. The Windows development SDK
-has installed-consumer evidence across interpreter, bundle, JIT, AOT, and
-standalone assembler/linker routes; see the
-[Windows port notebook](https://github.com/exec-software/exec-nilf/blob/master/notebook/2026-11-02-windows-port.md) for its exact
-source and tested surfaces. This is not whole-library or bare-host Windows
-certification. Intel and Apple Silicon macOS now have native build and selected
-VM/JIT/AOT execution evidence, but full library and installed-SDK parity remains
-open; see the [platform support matrix](https://github.com/exec-software/exec-nilf/blob/master/docs/platform-support.md). Windows secure
-file operations still have weaker parent-directory/namespace guarantees than
-the POSIX descriptor-relative implementation. Windows AOT linking uses the
-bounded argument-vector process runner, not a shell command. The optional GTK
-and PostgreSQL providers also support Windows development builds, with external
-toolkit/client runtimes rather than SDK-bundled dependencies. GTK window creation
-requires an interactive, visible Windows window station; service/SSH desktops
-return a display error. See the [UI](docs/standard-library/ui.md) and
+Linux remains the release-qualification target. The
+[platform support matrix](https://github.com/exec-software/exec-nilf/blob/master/docs/platform-support.md)
+records installed SDK checks for Linux, Windows, Intel macOS and Apple Silicon.
+Desktop programs use GTK4 on Linux, Win32 on Windows and AppKit on macOS.
+Windows requires an interactive desktop for window creation. Its file APIs
+have weaker parent-directory guarantees than POSIX descriptor-relative
+operations. The [Windows port notebook](https://github.com/exec-software/exec-nilf/blob/master/notebook/2026-11-02-windows-port.md)
+records the tested scope. See the [UI](docs/standard-library/ui.md) and
 [database](docs/standard-library/database.md) deployment contracts.
 
 Byte canonicalization is deliberate: an explicit `as u8` conversion and a
@@ -282,23 +273,15 @@ functions likewise have passing and exact-panic fixtures. Postfix `?` and the
 separate language-level `assert.*` intrinsic syntax remain unavailable and fail
 closed.
 
-The deliberately narrow active boundaries matter: database support includes the
-SQL builder and checked text-oriented SQLite/PostgreSQL providers, subject to
-the [database deployment contract](docs/standard-library/database.md).
-PostgreSQL supports numeric `hostaddr` connections on Linux and Windows, and
-Unix sockets on POSIX; the old experimental PostgreSQL declarations are not the
-active provider API. Networking is HTTP protocol
-values, security is Base64/hex encoding, and threading is timed suspension.
-Transports, broad threading/concurrency, compression, cryptographic hashes,
-encryption, and secure random APIs remain quarantined. Native JIT/AOT parity and platform portability require
-separate evidence beyond the narrow slices above. `http.send` and all transport
-providers remain quarantined because no runtime dispatcher is shipped.
+[`nil.std.system.process`](src/system/process.ny) runs a program with an
+argument array. `run` and `run_wait` return an exit code and bounded stdout
+and stderr. `run_foreground` uses inherited streams. Agent messaging remains
+in `experimental/system/`.
 
-For `nil.std.system`, “active” does not include subprocess execution or agent
-messaging. Those design sources are preserved under
-`experimental/system/`, are not imported by the active package, and
-are excluded from `nilstd`/`nillib` until real providers and bounded failure
-contracts exist.
+See the references for [secure random values](docs/standard-library/random.md),
+[desktop keyrings](docs/standard-library/keyring.md) and the
+[library test suites](docs/standard-library/index.md#security-reference-tests)
+for their individual runtime requirements and coverage.
 
 Some paired FFI declarations and native exports retain `ml_*` symbol names as
 a legacy ABI. They are not public tool or component names. Migrate them by
@@ -337,11 +320,12 @@ Unix socket host; DNS/service-file lookup is outside this POSIX provider slice.
 See [the API contract](src/db/database.ny) for exact limits, connection
 invalidation, error handling, and transaction responsibilities.
 
-The behavior-backed part of active `nil.std.net` is limited to HTTP
-protocol values and request/response builders. `http.send`, HTTP client/server,
-NyWeb, socket, WebSocket, IMAP, and SMTP
-sources remain under `experimental/`; their intrinsic or native providers are
-not dispatched, built, and installed together today.
+`nil.std.net` includes HTTP protocol values and request/response builders.
+[Stream sockets](docs/standard-library/sockets.md) and the
+[HTTP/1.1 client](docs/standard-library/http-client.md) run through the
+interpreter. The legacy `http.send` API, experimental HTTP server, WebSocket,
+IMAP and SMTP are excluded from the SDK. See the
+[provider boundaries](docs/standard-library/database-networking.md).
 
 ### Reflection value views
 
@@ -384,6 +368,7 @@ library rather than a complete or stable one.
 ## Component references
 
 - [Engineering notes](notebook/README.md)
+- [NIL-0202: Preserve the standard-library guides](docs/design/NIL-0202-standard-library-guides.md)
 - [Implementation notes](NOTES.md)
 - [NIL-0025: Matrix desktop UI](docs/design/NIL-0025-matrix-desktop-ui.md)
 - [NIL-0028: Durable publication and context-owned file locks](docs/design/NIL-0028-durable-files-and-locks.md)
