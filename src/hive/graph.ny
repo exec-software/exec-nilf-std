@@ -11,11 +11,20 @@ pub struct HiveError
     pub message: text
 end struct
 
+# Record tags follow the graph v1 wire table. The token 14 is shared by
+# unary negation and binary subtraction, so the record tag is independent.
+const HIVE_INTEGER: i32 = 0x44
+const HIVE_BINARY: i32 = 0x47
+const HIVE_UNARY: i32 = 0x48
+const HIVE_SELECT: i32 = 0x4a
+
 struct HiveRecord
+    opcode: i32
     operation: i32
     literal: i64
     left: i32
     right: i32
+    predicate: i32
 end struct
 
 pub struct HiveGraph
@@ -28,6 +37,11 @@ pub struct HiveGraph
 end struct
 
 pub struct HiveValue
+    graph: HiveGraph
+    pub id: i32
+end struct
+
+pub struct HivePredicate
     graph: HiveGraph
     pub id: i32
 end struct
@@ -90,31 +104,65 @@ pub fn hive_param(graph: HiveGraph, index: i32) -> HiveValue
     return HiveValue { graph: graph, id: index + 1 }
 end fn
 
-fn hive_check_value(value: HiveValue) -> void
-    let graph = value.graph
-    if value.id < 1 or value.id > graph.parameters.len() + graph.records.len() then
+# IDs are public for tools. Check the recorded result kind too, including
+# when a caller has copied an ID into a handle of the other nominal type.
+fn hive_is_predicate(graph: HiveGraph, id: i32) -> bool
+    if id < 1 or id > graph.parameters.len() + graph.records.len() then
         raise HiveError { message: "hive: value outside graph" }
+    end if
+    if id <= graph.parameters.len() then return false end if
+    let record = graph.records[id - graph.parameters.len() - 1]
+    return record.opcode == HIVE_BINARY and record.operation >= 19 and record.operation <= 24
+end fn
+
+fn hive_check_value(value: HiveValue) -> void
+    if hive_is_predicate(value.graph, value.id) then
+        raise HiveError { message: "hive: expected an integer value" }
     end if
 end fn
 
-fn hive_append(graph: HiveGraph, record: HiveRecord) -> HiveValue
+fn hive_append(graph: HiveGraph, record: HiveRecord) -> i32
     let mut records = graph.records
     if records.len() >= 4096 then
         raise HiveError { message: "hive: at most 4096 instructions" }
     end if
     records.push(record)
-    return HiveValue { graph: graph, id: graph.parameters.len() + records.len() }
+    return graph.parameters.len() + records.len()
 end fn
 
 fn hive_literal(graph: HiveGraph, number: i64) -> HiveRecord
     if graph.scalar == "i32" and (number < -2147483648 or number > 2147483647) then
         raise HiveError { message: "hive: integer outside i32" }
     end if
-    return HiveRecord { operation: 0, literal: number, left: 0, right: 0 }
+    return HiveRecord {
+        opcode: HIVE_INTEGER, operation: 0, literal: number, left: 0, right: 0, predicate: 0
+    }
 end fn
 
 pub fn hive_int(graph: HiveGraph, number: i64) -> HiveValue
-    return hive_append(graph, hive_literal(graph, number))
+    let id = hive_append(graph, hive_literal(graph, number))
+    return HiveValue { graph: graph, id: id }
+end fn
+
+pub fn hive_find_literal(result: HiveValue, number: i64) -> HiveValue
+    hive_check_value(result)
+    let graph = result.graph
+    let mut id: i32 = 0
+    let mut i: i32 = 0
+    while i < graph.records.len() do
+        let record = graph.records[i]
+        if record.opcode == HIVE_INTEGER and record.literal == number then
+            if id != 0 then
+                raise HiveError { message: "hive: ambiguous literal" }
+            end if
+            id = graph.parameters.len() + i + 1
+        end if
+        i = i + 1
+    end while
+    if id == 0 then
+        raise HiveError { message: "hive: literal not found" }
+    end if
+    return HiveValue { graph: graph, id: id }
 end fn
 
 pub fn hive_edit(value: HiveValue, number: i64) -> void
@@ -122,27 +170,89 @@ pub fn hive_edit(value: HiveValue, number: i64) -> void
     let graph = value.graph
     let index = value.id - graph.parameters.len() - 1
     let mut records = graph.records
-    if index < 0 or records[index].operation != 0 then
+    if index < 0 or records[index].opcode != HIVE_INTEGER then
         raise HiveError { message: "hive: edit requires a literal" }
     end if
     records[index] = hive_literal(graph, number)
 end fn
 
-fn hive_binary(left: HiveValue, right: HiveValue, operation: i32) -> HiveValue
-    hive_check_value(left)
-    hive_check_value(right)
+fn hive_check_owner(left: HiveGraph, right: HiveGraph) -> void
     # Arrays have shared storage, but no equality operation. Probe this
     # private cell and restore it before a fault or a call to user code.
-    let mut marker = left.graph.marker
+    let mut marker = left.marker
     marker[0] = true
-    let shared = right.graph.marker[0]
+    let shared = right.marker[0]
     marker[0] = false
     if not shared then
         raise HiveError { message: "hive: values belong to different graphs" }
     end if
+end fn
+
+fn hive_binary_id(left: HiveValue, right: HiveValue, operation: i32) -> i32
+    hive_check_value(left)
+    hive_check_value(right)
+    hive_check_owner(left.graph, right.graph)
     return hive_append(left.graph, HiveRecord {
-        operation: operation, literal: 0, left: left.id, right: right.id
+        opcode: HIVE_BINARY, operation: operation, literal: 0,
+        left: left.id, right: right.id, predicate: 0
     })
+end fn
+
+fn hive_binary(left: HiveValue, right: HiveValue, operation: i32) -> HiveValue
+    let id = hive_binary_id(left, right, operation)
+    return HiveValue { graph: left.graph, id: id }
+end fn
+
+fn hive_compare(left: HiveValue, right: HiveValue, operation: i32) -> HivePredicate
+    let id = hive_binary_id(left, right, operation)
+    return HivePredicate { graph: left.graph, id: id }
+end fn
+
+pub fn hive_eq(left: HiveValue, right: HiveValue) -> HivePredicate
+    return hive_compare(left, right, 19)
+end fn
+
+pub fn hive_ne(left: HiveValue, right: HiveValue) -> HivePredicate
+    return hive_compare(left, right, 20)
+end fn
+
+pub fn hive_lt(left: HiveValue, right: HiveValue) -> HivePredicate
+    return hive_compare(left, right, 21)
+end fn
+
+pub fn hive_gt(left: HiveValue, right: HiveValue) -> HivePredicate
+    return hive_compare(left, right, 22)
+end fn
+
+pub fn hive_le(left: HiveValue, right: HiveValue) -> HivePredicate
+    return hive_compare(left, right, 23)
+end fn
+
+pub fn hive_ge(left: HiveValue, right: HiveValue) -> HivePredicate
+    return hive_compare(left, right, 24)
+end fn
+
+pub fn hive_neg(value: HiveValue) -> HiveValue
+    hive_check_value(value)
+    let id = hive_append(value.graph, HiveRecord {
+        opcode: HIVE_UNARY, operation: 14, literal: 0, left: value.id, right: 0, predicate: 0
+    })
+    return HiveValue { graph: value.graph, id: id }
+end fn
+
+pub fn hive_select(predicate: HivePredicate, when_true: HiveValue, when_false: HiveValue) -> HiveValue
+    if not hive_is_predicate(predicate.graph, predicate.id) then
+        raise HiveError { message: "hive: select requires a comparison" }
+    end if
+    hive_check_value(when_true)
+    hive_check_value(when_false)
+    hive_check_owner(predicate.graph, when_true.graph)
+    hive_check_owner(predicate.graph, when_false.graph)
+    let id = hive_append(predicate.graph, HiveRecord {
+        opcode: HIVE_SELECT, operation: 0, literal: 0,
+        left: when_true.id, right: when_false.id, predicate: predicate.id
+    })
+    return HiveValue { graph: predicate.graph, id: id }
 end fn
 
 @operator("+")
@@ -229,16 +339,18 @@ fn hive_write_function(data: array<u8>, value: HiveValue, exported: bool) -> voi
     while i < graph.records.len() do
         let record = graph.records[i]
         let id = graph.parameters.len() + i + 1
-        if record.operation == 0 then
-            out.push(0x44 as u8)
-            hive_write_id(out, id)
+        out.push(record.opcode as u8)
+        hive_write_id(out, id)
+        if record.opcode == HIVE_INTEGER then
             hive_write_integer(out, record.literal)
         else
-            out.push(0x47 as u8)
-            hive_write_id(out, id)
-            out.push(record.operation as u8)
+            if record.opcode == HIVE_SELECT then
+                hive_write_id(out, record.predicate)
+            else
+                out.push(record.operation as u8)
+            end if
             hive_write_id(out, record.left)
-            hive_write_id(out, record.right)
+            if record.opcode != HIVE_UNARY then hive_write_id(out, record.right) end if
         end if
         i = i + 1
     end while
