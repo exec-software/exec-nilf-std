@@ -333,7 +333,7 @@ networking capability boundary](database-networking.md) for provider limits.
 
 ## Checked arrays
 
-`nil.std.collections` includes five generic operations declared in
+`nil.std.collections` includes six generic operations declared in
 [Matrix](../../src/collections/array_checked.matrix).
 Ny imports them with `import nil.std.collections.*`; Matrix uses
 `read everything from nil.std.collections`. Their names below use Ny spelling;
@@ -344,6 +344,7 @@ Matrix callers may replace underscores with hyphens.
 | `try_get<T>(items: array<T>, index: i32)` | `Option.Some(value)` for an existing element, otherwise `Option.None`. |
 | `try_set<T>(items: array<T>, index: i32, item_value: T)` | `true` after replacing an existing element, otherwise `false`. |
 | `try_fill_range<T>(items: array<T>, offset: i32, count: i32, item_value: T)` | `true` after filling the selected range, otherwise `false`. |
+| `try_fill_rows<T>(items: array<T>, offset: i32, width: i32, rows: i32, stride: i32, item_value: T)` | `true` after filling every selected row, otherwise `false` with no writes. |
 | `try_copy_range<T>(source: array<T>, source_offset: i32, destination: array<T>, destination_offset: i32, count: i32)` | `true` after copying the selected range, otherwise `false`. |
 | `try_gather<T>(items: array<T>, indices: array<i32>)` | `Option.Some(array<T>)` containing the selected elements in index order, otherwise `Option.None` if any index is invalid. |
 
@@ -362,6 +363,31 @@ writing any element. A zero count at the array end is valid; negative counts
 or offsets past the end are invalid even when the count is zero. Validation
 uses subtraction after checking the offset, so extreme offsets cannot wrap an
 `offset + count` check.
+
+The [row fill](../design/NIL-0283-checked-array-rows.md) measures every
+position in elements. Starting at `offset`, it fills `width` elements in
+each of `rows` rows. The distance between row starts is `stride`. Require
+`0 <= offset <= length`, `width >= 0`, `rows >= 0` and `stride >= width`.
+After those checks, zero width or zero rows succeeds without accessing
+any elements. Otherwise the last row must fit completely. Padding after
+the last row is optional.
+
+For example, each call below changes `[0, 0, 0, 0, 0, 0]` to
+`[0, 9, 9, 0, 9, 9]`. A third row would exceed the array and the call
+would return `false` before writing the first row.
+
+```ny
+try_fill_rows<i32>(pixels, 1, 2, 2, 3, 9)
+```
+
+```matrix
+try-fill-rows of override integer with items being pixels, offset being 1,
+    width being 2, rows being 2, stride being 3, item-value being 9
+```
+
+```python
+call("nil::std::collections::try_fill_rows", pixels, 1, 2, 2, 3, 9)
+```
 
 Invalid operations leave every input array unchanged. Successful in-place writes affect only
 existing selected elements and are visible through aliases; they never resize

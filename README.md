@@ -162,12 +162,14 @@ The registered route fixture covers conversions, array growth/indexing, raw
 pointers, and file round trips on all six routes. This does not imply that every
 scalar-width or mixed-arithmetic case is complete.
 
-The checked-array subset is implemented in Matrix under `nil.std.collections`:
-`try_get`, `try_set`, `try_fill_range`, `try_copy_range`, and `try_gather`.
-In-place operations check the entire requested range before mutation, use
-subtraction to avoid bounds-check overflow, and copy overlapping ranges
-correctly through shared aliases. Gather validates every requested index
-before constructing its separate result array.
+The [checked-array operations](docs/standard-library/index.md#checked-arrays)
+in `nil.std.collections` are declared in Matrix. They include `try_get`,
+`try_set`, `try_fill_range`, `try_fill_rows`, `try_copy_range` and `try_gather`.
+In-place operations validate the entire selection before mutation. A row
+fill writes equal-width spans separated by a fixed stride and leaves the
+padding untouched. Copy handles overlapping ranges through shared aliases.
+Gather validates every requested index before constructing its separate
+result array.
 Indices and counts are `i32` (`override integer` in Matrix). The exercised
 element types are `i32`, `i64`, `u8`, `bool`, `f64`, and NUL-free `text`.
 Paired tuple-array fixtures also cover generic construction, access and checked
