@@ -27,6 +27,14 @@ def reference():
     def shifted(x):
         return (x < -8193).select(-x, x)
 
+    @fn
+    def scaled(x):
+        return x * 2
+
+    @fn(name="scaled")
+    def extended(x):
+        return x * 2 + 4
+
     def twice(number):
         g = Graph("twice", ["x"], public=True)
         k = g(number)
@@ -68,6 +76,8 @@ def reference():
         "inline": bytes(centerline),
         "distance": bytes(distance),
         "shifted": bytes(shifted),
+        "scaled": bytes(scaled),
+        "extended": bytes(extended),
         "relations": module("relations") + bytes(relations),
     }
 
