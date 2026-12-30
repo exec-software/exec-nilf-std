@@ -52,6 +52,13 @@ end paragraph
 note intrinsic "array.try_fill_range"
 public try-fill-range of type T receives items as array of T, offset as override integer, count as override integer, item-value as T returns boolean
 
+!!! Stride measures the distance in elements between row starts and must
+!!! be at least width. Check every row before writing. Leave padding intact.
+note intrinsic "array.try_fill_rows"
+public try-fill-rows of type T receives items as array of T, offset as override integer,
+    width as override integer, rows as override integer, stride as override integer,
+    item-value as T returns boolean
+
 !!! Both windows are validated before any write. Copy backwards whenever the
 !!! destination offset is greater, which also handles shared-array aliases.
 !!! Choosing that direction is harmless when the two arrays are independent.
