@@ -1,4 +1,4 @@
-# NIL-0258: Distinguish byte-preserving text from NUL-free fields
+# NIL-0288: Distinguish byte-preserving text from NUL-free fields
 
 - **Status:** Implemented
 - **Scope:** `exec-nilf-std` at `nilstd`
