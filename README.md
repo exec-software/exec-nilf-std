@@ -30,10 +30,13 @@ live in the framework checkout as separate packages under
 ## SDK coverage
 
 The library includes the aggregate `prelude` and the `nil.std` families
-`audio`, `collections`, `core`, `datetime`, `db`, `diagnostics`, `game`,
+`audio`, `collections`, `core`, `datetime`, `db`, `diagnostics`, `game`, `hive`,
 `image`, `io`, `markup`, `math`, `model`, `net`, `nildata`, `nilmarkup`,
 `process`, `reflection`, `runtime`, `security`, `system`, `system.process`, `testing`, `text`,
 `threading`, `ui` and `version`.
+
+Use the [Hivemind graph writer](docs/standard-library/hive.md) to author,
+edit and serialize integer functions directly from NIL programs.
 
 See the [desktop library contracts](docs/standard-library/desktop.md) for
 bounded directory listings, versioned file updates, process supervision,

@@ -1,8 +1,8 @@
 # Standard-library status
 
-Ny and Matrix share `nilstd`, one standard library compiled to NIL. Its active
-Ny and Matrix sources form 29 logical SDK modules, including `prelude` and
-`nil.std.markup`.
+Ny, Matrix and Hivemind share `nilstd`, one standard library compiled to NIL.
+Its active Ny and Matrix sources form 30 logical SDK modules, including
+`prelude`, `nil.std.markup` and `nil.std.hive`.
 Support remains evidence-scoped. Focused fixtures exercise `nilstd` and `nillib`
 through textual/binary NIL, bundles, LLVM JIT and AOT, and standalone
 assembler/linker pipelines. Local SDK qualification records the exact source
@@ -11,6 +11,9 @@ is claimed only for the surfaces with focused route fixtures, and native
 support requires separate evidence.
 
 ## Canonical layout
+
+The [Hivemind graph writer](hive.md) builds integer functions, edits
+literals by stable node ID and emits binary source snapshots.
 
 The [text-pattern reference](text-patterns.md) defines readable declarations,
 bounded conventional regex, captures, byte spans, match iteration, whole-match
