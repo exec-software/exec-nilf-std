@@ -4,6 +4,36 @@ import nil.std.core
 import nil.std.hive
 import nil.std.io
 
+@kernel(build_scaled)
+fn scaled(x: i32) -> i32
+    return x * 2
+end fn
+
+fn check_extension() -> i32
+    let value = build_scaled("scene")
+    let before = hive_inline(value)
+    let owner = hive_graph_of(value)
+    let x = hive_param(owner, 0)
+    if x.id != 1 or value.id != 3 then return 30 end if
+
+    # An identical builder call owns a separate graph, even in the same module.
+    let other = build_scaled("scene")
+    attempt
+        hive_add(value, hive_param(hive_graph_of(other), 0))
+        return 31
+    fault HiveError as problem
+        if problem.message == "" then return 32 end if
+    end attempt
+
+    let offset = hive_int(owner, 4)
+    let changed = hive_add(value, offset)
+    if offset.id != 4 or changed.id != 5 or hive_find_literal(x, 4).id != 4 then return 33 end if
+    # Write both snapshots after appending, so the host checks the old bytes too.
+    if write_bytes_atomic("scaled.hvb", before, false).is_error() then return 34 end if
+    if write_bytes_atomic("extended.hvb", hive_inline(changed), false).is_error() then return 35 end if
+    return 0
+end fn
+
 fn rejects(index: i32, x: HiveValue, below: HivePredicate, result: HiveValue) -> bool
     let other = hive_graph("scene", "distance", ["x"])
     let y = hive_param(other, 0)
@@ -41,6 +71,15 @@ fn rejects(index: i32, x: HiveValue, below: HivePredicate, result: HiveValue) ->
             wrong_predicate.id = 1000
             hive_select(wrong_predicate, x, x)
         end if
+        if index == 16 then hive_graph_of(wrong_value) end if
+        if index == 17 then
+            wrong_value.id = 0
+            hive_graph_of(wrong_value)
+        end if
+        if index == 18 then
+            wrong_value.id = result.id + 1
+            hive_graph_of(wrong_value)
+        end if
     fault HiveError as problem
         return problem.message != ""
     end attempt
@@ -54,8 +93,8 @@ fn main() -> i32
     let result = hive_select(below, hive_neg(x), x)
     if below.id != 3 or result.id != 5 then return 1 end if
     let mut i: i32 = 0
-    while i < 16 do
-        if not rejects(i, x, below, result) then return i + 2 end if
+    while i < 19 do
+        if not rejects(i, x, below, result) then return i + 40 end if
         i = i + 1
     end while
     let before = hive_inline(result)
@@ -84,5 +123,5 @@ fn main() -> i32
     let le = hive_select(hive_le(a, a), gt, fallback)
     let ge = hive_select(hive_ge(b, b), le, fallback)
     if write_bytes_atomic("relations.hvb", hive_bytes(ge), false).is_error() then return 24 end if
-    return 0
+    return check_extension()
 end fn

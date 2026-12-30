@@ -29,6 +29,7 @@ any frontend that imports the package.
 | --- | --- |
 | `hive_graph(unit_name, function_name, parameters)` | A `HiveGraph` with `i32` parameters and result. Takes two text names and a copied `array<text>` of parameter names. |
 | `hive_graph_i64(unit_name, function_name, parameters)` | The same contract with `i64` parameters and result. |
+| `hive_graph_of(value)` | Recover the live `HiveGraph` that owns a checked integer value or parameter. |
 | `hive_param(g, index)` | The `HiveValue` for a zero-based `i32` parameter index. |
 | `hive_int(g, number)` | A fresh literal handle. The `i64` argument must fit the function's scalar type. |
 | `hive_neg(value)` | Append unary negation and return an integer handle. |
@@ -52,6 +53,39 @@ Handles keep the graph's storage alive. Copies share that storage. Use one
 writer at a time for each graph, including when taking a snapshot. Independent
 graphs need no shared registry. A snapshot contains only bytes and may outlive
 all its handles.
+
+## Extending a generated kernel
+
+A builder returns the node that holds the result. Use `hive_graph_of` to
+add a constant or look up a parameter in the same graph. For example,
+this Ny program extends the calculation after saving its original bytes.
+
+```ny
+import nil.std.hive
+
+@kernel(build_scaled)
+fn scaled(x: i32) -> i32
+    return x * 2
+end fn
+
+fn main() -> i32
+    let result = build_scaled("scene")
+    let before = hive_inline(result)
+    let owner = hive_graph_of(result)
+    let adjusted = hive_add(result, hive_int(owner, 4))
+    let after = hive_inline(adjusted)
+    println(before.len())
+    println(after.len())
+    return 0
+end fn
+```
+
+At input 19 the first declaration returns 38 and the second returns 42.
+The scalar function stays unchanged. Each builder call creates a new
+owner, so a second call cannot supply operands for the first. Save the
+earlier bytes before extending the graph. Serializing the old result
+again includes the new records too. See [NIL-0273](../design/NIL-0273-graph-ownership.md)
+for validation and lifetime details.
 
 ## Selecting a value and finding its tuning parameter
 

@@ -121,6 +121,12 @@ fn hive_check_value(value: HiveValue) -> void
     end if
 end fn
 
+# Recover the same live graph from a result returned by a kernel builder.
+pub fn hive_graph_of(value: HiveValue) -> HiveGraph
+    hive_check_value(value)
+    return value.graph
+end fn
+
 fn hive_append(graph: HiveGraph, record: HiveRecord) -> i32
     let mut records = graph.records
     if records.len() >= 4096 then

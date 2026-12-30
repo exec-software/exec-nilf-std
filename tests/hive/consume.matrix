@@ -1,6 +1,7 @@
 book consumer
 inline hive "inline.hvb"
 inline hive "distance.hvb"
+inline hive "extended.hvb"
 
 main returns override integer begin paragraph
     value magnitude is distance with x being (0 minus 7)
@@ -9,5 +10,7 @@ main returns override integer begin paragraph
     when origin does not equal 0 then give 2 end when
     value forward is distance with x being 9
     when forward does not equal 9 then give 3 end when
+    value adjusted is scaled with x being 19
+    when adjusted does not equal 42 then give 4 end when
     give centerline with depth being 44
 end paragraph
