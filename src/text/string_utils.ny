@@ -809,20 +809,18 @@ pub fn byte_at(s: text, index: i64) -> i64
 # character can be built one byte at a time with this.
 #
 # A code outside 0..255 gives empty text.
-# Native execution uses NUL-free text: code 0 faults explicitly rather than
-# silently returning truncated text. Use byte arrays for arbitrary binary data.
+# Code 0 gives one zero byte in both the VM and hosted native execution.
 @intrinsic("text.from_byte")
 pub fn from_byte(code: i64) -> text
 
 # Copy a byte array into independent text without decoding or normalization.
-# The interpreter preserves every byte. Native execution faults on a NUL
-# anywhere in the array. Use array<u8> for arbitrary binary content.
+# The VM and hosted native runtime preserve all bytes, including zero.
 # Both routes accept up to 512 MiB per conversion.
 @intrinsic("text.from_bytes")
 pub fn from_bytes(data: array<u8>) -> text
 
-# Portable byte copy for fields read from binary formats. Reject a zero on
-# every route before calling the native NUL-terminated text conversion.
+# Checked copy for fields whose format forbids zero. This policy remains
+# the same on all routes. Use from_bytes for a full byte-preserving copy.
 # No decoding is performed. Keep binary framing and payloads in array<u8>.
 pub fn try_from_bytes(data: array<u8>) -> Result<text, text>
     if data.len() > 536870912 then
@@ -837,7 +835,7 @@ pub fn try_from_bytes(data: array<u8>) -> Result<text, text>
 end fn
 
 # Copy up to 512 MiB of text into a fresh byte array. Preserve every byte,
-# including non-UTF-8 sequences and any NUL in interpreter text. The array
+# including non-UTF-8 sequences and embedded NUL on both routes. The array
 # excludes the native text terminator.
 @intrinsic("text.to_bytes")
 pub fn to_bytes(s: text) -> array<u8>

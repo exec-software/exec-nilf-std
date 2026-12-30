@@ -160,7 +160,7 @@ subtraction to avoid bounds-check overflow, and copy overlapping ranges
 correctly through shared aliases. Gather validates every requested index
 before constructing its separate result array.
 Indices and counts are `i32` (`override integer` in Matrix). The exercised
-element types are `i32`, `i64`, `u8`, `bool`, `f64`, and NUL-free `text`.
+element types are `i32`, `i64`, `u8`, `bool`, `f64`, and `text`.
 Paired tuple-array fixtures also cover generic construction, access and checked
 overlapping copies, preserving tuple schemas and contained reference identities.
 Native storage also supports exact declared non-class records, enums/choices and
@@ -206,10 +206,10 @@ for search equivalence, extrema, and alias behavior.
 `sort_text` and `sort_text_desc` now use the shared Matrix merge implementation
 as well, preserving in-place aliases and equal-key order in either direction.
 Native text `<`, `<=`, `>`, and `>=` use bytewise lexicographic content ordering,
-matching the VM over NUL-free strings. Text sorting takes O(n log n) key
+matching the VM even after a zero byte. Text sorting takes O(n log n) key
 comparisons and O(n) temporary array storage; comparison cost also depends on
-string lengths. Locale collation, Unicode normalization, and native embedded
-NUL text are outside this contract. See
+string lengths. Locale collation and Unicode normalization are outside
+this contract. See
 [text ordering](docs/standard-library/index.md#text-ordering) for search,
 index permutations, named insertion sorting, and duplicate handling.
 
@@ -245,7 +245,8 @@ six execution routes: textual/binary NIL interpretation, textual/binary
 bundles, LLVM JIT, and LLVM AOT. Supporting native scalar-array, byte-indexed
 text length/substr, and panic paths have focused fixtures; this does not
 certify the whole standard library or general `Option<userstruct>` native
-lowering. Native text remains NUL-free, not an arbitrary byte container.
+lowering. Both hosted routes preserve zero bytes in text. Use `try_from_bytes`
+for fields that explicitly forbid NUL and `from_bytes` for a lossless copy.
 See [checked binary data and hexadecimal conversion](docs/standard-library/binary.md)
 for signatures, errors, the text boundary, and evidence limits. These two
 fixtures also pass from installed `nilstd` and `nillib`, on all six routes and
