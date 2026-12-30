@@ -47,23 +47,10 @@ public try-set of type T receives items as array of T, index as override integer
     give true
 end paragraph
 
-!!! Validate offset before subtracting. Adding offset and count first would
-!!! permit signed overflow to disguise an invalid caller-supplied window.
-public try-fill-range of type T receives items as array of T, offset as override integer, count as override integer, item-value as T returns boolean begin paragraph
-    value size as override integer is the length of items
-    when offset is less than 0 or offset is greater than size or count is less than 0 then
-        give false
-    end when
-    when count is greater than (size minus offset) then
-        give false
-    end when
-    variable index as override integer is 0
-    repeat while index is less than count
-        set items at (offset plus index) to item-value
-        set index to index plus 1
-    end repeat
-    give true
-end paragraph
+!!! Check the entire window before writing. An empty range at the end
+!!! succeeds. Copying a value preserves the same aliases as array indexing.
+note intrinsic "array.try_fill_range"
+public try-fill-range of type T receives items as array of T, offset as override integer, count as override integer, item-value as T returns boolean
 
 !!! Both windows are validated before any write. Copy backwards whenever the
 !!! destination offset is greater, which also handles shared-array aliases.

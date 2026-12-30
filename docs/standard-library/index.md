@@ -333,7 +333,7 @@ networking capability boundary](database-networking.md) for provider limits.
 
 ## Checked arrays
 
-`nil.std.collections` includes five generic operations implemented in
+`nil.std.collections` includes five generic operations declared in
 [Matrix](../../src/collections/array_checked.matrix).
 Ny imports them with `import nil.std.collections.*`; Matrix uses
 `read everything from nil.std.collections`. Their names below use Ny spelling;
@@ -346,6 +346,14 @@ Matrix callers may replace underscores with hyphens.
 | `try_fill_range<T>(items: array<T>, offset: i32, count: i32, item_value: T)` | `true` after filling the selected range, otherwise `false`. |
 | `try_copy_range<T>(source: array<T>, source_offset: i32, destination: array<T>, destination_offset: i32, count: i32)` | `true` after copying the selected range, otherwise `false`. |
 | `try_gather<T>(items: array<T>, indices: array<i32>)` | `Option.Some(array<T>)` containing the selected elements in index order, otherwise `Option.None` if any index is invalid. |
+
+The [checked fill](../design/NIL-0280-checked-array-fill.md) uses one typed
+runtime operation. In Ny, call `try_fill_range<i32>(pixels, first, width, color)`.
+In Matrix, call `try-fill-range of override integer with items being pixels,
+offset being first, count being width, item-value being color`. A Hivemind
+author can use `call("nil::std::collections::try_fill_range", pixels, first,
+width, color)` after linking `nil.std.collections`. Check the returned boolean
+in each language. Use the matching compiler, library and runtime.
 
 Offsets and counts use signed 32-bit positions (`override integer` in Matrix),
 matching the array runtime. A range requires `0 <= offset <= length` and
