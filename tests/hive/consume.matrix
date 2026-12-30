@@ -1,0 +1,6 @@
+book consumer
+inline hive "inline.hvb"
+
+main returns override integer begin paragraph
+    give centerline with depth being 44
+end paragraph
