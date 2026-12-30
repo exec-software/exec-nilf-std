@@ -32,6 +32,13 @@ Missing and ambiguous matches raise `HiveError` without allocating a node
 or changing the graph. Reusing a literal several times counts once. This
 also works for a final handle returned by a compiler-generated builder.
 
+Load the varint and string utility source units directly. Graph encoding
+only needs the signed integer codec and two text operations. Qualify the
+calls by their declaring modules, since the source unit names differ from
+the module names. Programs that write files import the I/O package
+themselves. This keeps unrelated I/O and pattern code out of a standalone
+graph builder.
+
 ## Tradeoffs
 
 Strict selection keeps the graph linear and both candidate computations
@@ -40,6 +47,9 @@ a predicate from an integer function remain outside this writer's subset.
 Searching by value takes linear time in the bounded instruction count.
 It needs no index to update during edits. Callers with several identical
 constants should retain the intended literal's handle.
+
+The smaller imports depend on the current source layout. If a library
+moves either file, update the import and keep the qualified module calls.
 
 ## Verification
 
@@ -57,3 +67,11 @@ ambiguous matches, and the size-changing edit of node 2. The compiler must
 reject an integer operation on a predicate. The generated comparison entry
 point returns 42. Ny and Matrix both include the emitted private distance
 function and call it with negative, zero and positive inputs.
+
+To measure import cost, compile the same integer graph author with
+`--no-stdlib --emit-binary-nil --no-bundle` against each SDK. Compare
+image sizes and run both images. The Stillwater scalar sweep with four
+builders shrank from 614,832 bytes to 417,450 on Linux. The measured
+author that also imports file I/O shrank from 618,327 to 566,907.
+File size depends on the exact source and compiler. The serialized
+graphs must still match on all routes.

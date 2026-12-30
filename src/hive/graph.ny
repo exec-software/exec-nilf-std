@@ -2,8 +2,8 @@
 module nil.std.hive
 
 import nil.std.core
-import nil.std.io
-import nil.std.text
+import nil.std.io.varint
+import nil.std.text.string_utils
 
 # Graph v1 integer kernels. Parameters precede the records in ID order.
 # A handle names a record, never a byte offset in a serialized snapshot.
@@ -47,12 +47,12 @@ pub struct HivePredicate
 end struct
 
 fn hive_check_name(name: text) -> void
-    if name.len() == 0 or name.len() > 255 or starts_with(name, "__hvb_") then
+    if name.len() == 0 or name.len() > 255 or nil::std::text::starts_with(name, "__hvb_") then
         raise HiveError { message: "hive: empty, reserved or oversized name" }
     end if
     let mut i: i64 = 0
     while i < (name.len() as i64) do
-        let c = byte_at(name, i)
+        let c = nil::std::text::byte_at(name, i)
         let alpha = (c >= 65 and c <= 90) or (c >= 97 and c <= 122)
         let digit = i > 0 and c >= 48 and c <= 57
         if not alpha and not digit and c != 95 then
@@ -294,13 +294,13 @@ end fn
 fn hive_write_integer(data: array<u8>, number: i64) -> void
     let mut out = data
     let offset = out.len() as i64
-    let size = var_i64_size(number)
+    let size = nil::std::io::var_i64_size(number)
     let mut i: i32 = 0
     while i < size do
         out.push(0 as u8)
         i = i + 1
     end while
-    match write_var_i64(out, offset, out.len() as i64, number)
+    match nil::std::io::write_var_i64(out, offset, out.len() as i64, number)
         Result.Error(message) -> raise HiveError { message: message }
         Result.Ok(_) -> return
     end match
@@ -313,7 +313,7 @@ fn hive_write_field(data: array<u8>, name: text) -> void
     out.push(name.len() as u8)
     let mut i: i64 = 0
     while i < (name.len() as i64) do
-        out.push(byte_at(name, i) as u8)
+        out.push(nil::std::text::byte_at(name, i) as u8)
         i = i + 1
     end while
 end fn
