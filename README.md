@@ -38,6 +38,11 @@ The library includes the aggregate `prelude` and the `nil.std` families
 Use the [Hivemind graph writer](docs/standard-library/hive.md) to author,
 edit and serialize integer functions directly from NIL programs.
 
+Use [BGR24 raster packing](docs/standard-library/index.md#bgr24-raster-packing)
+to write packed RGB pixels into an existing byte array from Ny, Matrix
+or Hivemind. The operation checks both buffers before writing and can
+enlarge the image by an integer factor.
+
 See the [desktop library contracts](docs/standard-library/desktop.md) for
 bounded directory listings, versioned file updates, process supervision,
 local transport, data formats and provider requirements. The

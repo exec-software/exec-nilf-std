@@ -113,3 +113,9 @@ pub fn inspect_png_jpeg(data: array<u8>, max_edge: i64, max_pixels: i64) -> Resu
     if data.len() >= 4 and uint16(data, 0) == 65496 then return jpeg_info(data, max_edge, max_pixels) end if
     return Result.Error("Image preview supports PNG and JPEG.")
 end fn
+
+# Pack the low 24 bits of each row-major pixel into B, G, R bytes at
+# offset. Repeat pixels and rows by scale. Width, height and scale must
+# be positive. Check both arrays before writing any destination byte.
+@intrinsic("image.try_pack_bgr24")
+pub fn try_pack_bgr24(pixels: array<i32>, width: i32, height: i32, scale: i32, destination: array<u8>, offset: i32) -> bool

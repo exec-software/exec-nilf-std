@@ -331,6 +331,52 @@ runs on interpreter sockets. The older `http.send` design, the experimental HTTP
 server, WebSocket, IMAP and SMTP stay outside the SDK. See the [database and
 networking capability boundary](database-networking.md) for provider limits.
 
+## BGR24 raster packing
+
+The [raster module](../../src/image/raster.ny) declares
+`nil::std::image::try_pack_bgr24(pixels, width, height, scale, destination, offset)`.
+It reads the first `width * height` elements of an `array<i32>` in row order
+from the top left. Each pixel contributes its low 24 bits as `0xRRGGBB`.
+The high byte is ignored, including for negative values.
+
+Starting at byte `offset` in the existing `array<u8>`, the function writes
+blue, green and red in that order. Each pixel repeats `scale` times across
+its row and each row repeats `scale` times vertically. The result uses
+`3 * width * height * scale * scale` bytes, with no header or row padding.
+A successful call returns `true` and leaves all other bytes unchanged.
+
+Width, height, scale and offset are signed 32-bit integers. The first
+three must be positive and the offset must be nonnegative. Invalid
+arguments or insufficient space in either array return `false` before
+any byte changes. Check the result before saving the image.
+
+For two pixels `[0x112233, 0xA0B0C0]` and a target of eight `0x2E` bytes,
+each call below produces `2E 33 22 11 C0 B0 A0 2E` in hexadecimal. The two
+outer bytes are untouched.
+
+In Ny, import `nil.std.image.raster`.
+
+```ny
+let packed = nil::std::image::try_pack_bgr24(pixels, 2, 1, 1, target, 1)
+```
+
+In Matrix, use `read everything from nil.std.image.raster`.
+
+```matrix
+value packed is nil::std::image::try-pack-bgr24 with pixels being pixels,
+    width being 2, height being 1, scale being 1, destination being target, offset being 1
+```
+
+In Hivemind, include `link("nil.std.image.raster")` in the unit and
+use the following expression in a graph.
+
+```python
+packed = call("nil::std::image::try_pack_bgr24", pixels, 2, 1, 1, target, 1)
+```
+
+Use the [matching SDK](../design/NIL-0287-bgr24-raster-packing.md) for
+the compiler, standard library and runtime.
+
 ## Checked arrays
 
 `nil.std.collections` includes six generic operations declared in
