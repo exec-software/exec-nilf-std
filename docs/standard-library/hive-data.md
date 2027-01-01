@@ -1,4 +1,4 @@
-# Read a pinned Hivemind image
+# Read pinned Hivemind data
 
 Use `hive_data_pixel(blob: array<u8>, pin: text, x: i32, y: i32) -> i32`
 to sample one pixel of an HVD1 BGR24 data graph. Coordinates start at
@@ -39,3 +39,25 @@ would hash the full graph once per pixel.
 
 See [NIL-0289](../design/NIL-0289-pinned-data-graphs.md) for the layout,
 bounds and trust assumptions.
+
+## Read an arbitrary byte
+
+For a kind 1 HVD1 graph use `hive_data_byte(blob, pin, offset)`. The
+zero-based offset counts logical bytes. Success returns 0 through 255
+as an `i32`. Failure returns −1, leaving both zero and 255 available.
+Use the same import as the pixel reader.
+
+| Language | Expression |
+| --- | --- |
+| Ny | `nil::std::hive::hive_data_byte(blob, pin, offset)` |
+| Matrix | `nil.std.hive::hive-data-byte with blob, pin, offset` |
+| Hivemind | `g.call("nil::std::hive::hive_data_byte", blob, pin, offset)` |
+
+For example, file offset 1,048,577 in a segmented HVA1 archive refers
+to segment 1, byte 1. The SDK host opens the archive with the approved
+root digest. It supplies this function with that segment's encoded HVD1
+bytes, the segment digest from the checked index and the local offset 1.
+The host handles large file offsets. The guest checks every page
+reference in the segment before reading the byte.
+
+For a detailed example see [NIL-0298](../design/NIL-0298-pinned-bytes.md).
