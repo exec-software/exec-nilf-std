@@ -61,3 +61,27 @@ The host handles large file offsets. The guest checks every page
 reference in the segment before reading the byte.
 
 For a detailed example see [NIL-0298](../design/NIL-0298-pinned-bytes.md).
+
+## Read a logical range
+
+Use `hive_data_bytes(blob, pin, offset, length)` for 1 through 4096
+consecutive bytes in a kind 1 HVD1 graph. Both arguments after the pin
+are `i32`. At offset 4095, a length of four reads the final byte of
+the first page and the first three bytes of the next logical page.
+The two pages can share storage.
+
+| Language | Expression |
+| --- | --- |
+| Ny | `nil::std::hive::hive_data_bytes(blob, pin, 4095, 4)` |
+| Matrix | `nil.std.hive::hive-data-bytes with blob, pin, 4095, 4` |
+| Hivemind | `g.call("nil::std::hive::hive_data_bytes", blob, pin, 4095, 4)` |
+
+Check the returned `array<u8>` length before interpreting its contents.
+An empty array signals a bad pin, invalid graph or out-of-bounds request.
+Success returns exactly the requested number of bytes in a fresh array.
+Editing the result leaves the input graph untouched.
+
+For values crossing a 1 MiB HVA1 segment boundary, the host must pass
+each segment to a separate probe with its own approved leaf digest.
+Combine the pieces only after both probes succeed. See
+[NIL-0300](../design/NIL-0300-pinned-ranges.md) for the validation steps.
