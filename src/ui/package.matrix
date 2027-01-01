@@ -317,6 +317,12 @@ public choose-file receives surface as Window, title as text, file-types as text
     give ui-create-dialog with "open", surface, title, file-types
 end paragraph
 
+!!! GTK folder selection. DialogFinished carries the absolute local path
+!!! on acceptance and empty content on dismissal. Check the dialog target.
+public choose-folder receives surface as Window, title as text returns Result of Widget, text begin paragraph
+    give ui-create-dialog with "folder", surface, title, ""
+end paragraph
+
 !!! The event's content is the path to write.
 public choose-save-file receives surface as Window, title as text, suggested-name as text returns Result of Widget, text begin paragraph
     give ui-create-dialog with "save", surface, title, suggested-name
