@@ -4,8 +4,8 @@ import nil.std.core
 # Line-Oriented Input
 # Reads one line, preserving its bytes except for the trailing LF. Empty lines
 # and a final nonempty line without LF are valid; EOF or an input error faults.
-# On POSIX, CR is preserved. Native text cannot contain NUL, so native input
-# rejects that byte explicitly. Flushes pending console output before reading.
+# Both routes preserve embedded NUL. On POSIX, CR is preserved.
+# Flushes pending console output before reading.
 @intrinsic("console.read_line")
 pub fn read_line() -> text
 

@@ -50,8 +50,8 @@ same module.
 
 These APIs use byte positions, as do the existing text runtime primitives.
 They do not validate UTF-8 boundaries or count Unicode scalars or grapheme
-clusters. A one-byte result can be part of a multibyte sequence. Native text
-remains NUL-free; these helpers do not change its representation.
+clusters. A one-byte result can be part of a multibyte sequence. A zero byte
+counts as one byte and can occur anywhere in the span.
 
 The compatibility helpers keep their existing policy: `substring` returns
 empty text for an invalid start or nonpositive count and clips an oversized
@@ -85,6 +85,27 @@ a UTF-8 scalar. Rejoining with the original delimiter reproduces the
 input byte for byte. A nonempty delimiter preserves empty fields before,
 between and after occurrences.
 
+## Unicode scalars
+
+Import `nil.std.core` in Ny or read it in Matrix. Use `Convert.i32_to_char`
+to encode one Unicode scalar as UTF-8 and `Convert.char_to_i32` to decode
+exactly one scalar. They work in the interpreter, LLVM JIT and linked programs.
+
+```ny
+let symbol = Convert.i32_to_char(128640)
+println(symbol)                       # 🚀
+println(Convert.char_to_i32(symbol))   # 128640
+```
+
+A scalar lies between U+0000 and U+10FFFF, excluding U+D800 through U+DFFF.
+On every hosted route, `Convert.i32_to_char(0)` produces one zero byte.
+`Convert.char_to_i32` decodes that byte as 0. Empty text has no scalar.
+
+Invalid integers, empty text, malformed UTF-8 and multiple scalars cause a
+fatal runtime error. An `attempt` cannot recover from it. A letter followed
+by a combining accent counts as two scalars. Check external input before
+converting it. For individual bytes use the operations below.
+
 ## Byte values
 
 `nil.std.text` measures and slices by byte — `length` of `"café"` is 5.
@@ -94,9 +115,9 @@ Use explicit byte operations to inspect or construct raw content.
 | --- | --- |
 | `byte_at(s: text, index: i64) -> i64` | The byte at an index, `0..255`, or minus one when the index is outside the text. |
 | `from_byte(code: i64) -> text` | One byte as text; empty text for a code outside `0..255`. |
-| `from_bytes(data: array<u8>) -> text` | An independent text copy of the array. Native execution faults if any byte is zero. |
+| `from_bytes(data: array<u8>) -> text` | An independent text copy of every byte, including zero. |
 | `try_from_bytes(data: array<u8>) -> Result<text, text>` | Copy NUL-free bytes or return an error for a zero byte or input over 512 MiB. |
-| `to_bytes(s: text) -> array<u8>` | A fresh array containing the bytes of the text, excluding the native terminator. |
+| `to_bytes(s: text) -> array<u8>` | A fresh array of exactly `length(s)` bytes, including any trailing zero bytes. |
 
 These operations run in the interpreter, LLVM JIT and native executables.
 The bulk conversions accept up to 512 MiB and preserve the original byte
@@ -105,11 +126,13 @@ array after either conversion leaves the text unchanged. The result of
 `to_bytes` supports `push`, `reserve` and `capacity` like a byte array literal.
 Aliases see the same length and contents after growth.
 
-The interpreter preserves embedded NUL. Native text is NUL-terminated, so
-`from_byte(0)` and `from_bytes` with any zero byte fail at runtime before
-returning a partial string. Keep arbitrary binary data in `array<u8>`.
+`from_byte(0)` in Ny and `from-byte with 0` in Matrix produce a one-byte
+text value. In Ny, `length("A\0B")` is 3, `byte_at("A\0B", 2)` is 66 and
+`"A\0B" < "A\0C"`. Slicing, concatenation, array and record storage, and
+formatted output preserve the zero byte and the bytes that follow it.
+Some APIs require NUL-free inputs, including filenames and process arguments.
 
-Use `try_from_bytes` when a binary record contains a text field. Check the
+Use `try_from_bytes` when a record requires a NUL-free text field. Check the
 record's declared length first, then pass only the field bytes. A zero in
 a length prefix or another field has no bearing on the conversion. Empty
 input succeeds. Both the interpreter and native execution return
@@ -130,18 +153,6 @@ consider nil.std.text::try-from-bytes with data being field-bytes
     when Result.Error holding reason then say reason
 end consider
 ```
-
-The conversion that looks like it would do this is
-`nil.std.core`'s `convert.char_to_i32`, and it will not: it takes a whole
-Unicode scalar and **aborts the process** on a partial one. That is a fatal
-runtime error, not a fault `attempt` can catch. So a byte in the middle of a
-multi-byte character could not be inspected, and such a character could not be
-isolated in order to inspect it whole, because isolating it needed the same
-test. Percent-encoding anything outside ASCII was unreachable because of this,
-and so was reading arbitrary bytes off a socket.
-
-These operations are about bytes and say so in their names. They know nothing about
-UTF-8; assembling characters from bytes is the caller's job.
 
 `from_byte(195)` is the single byte `0xC3`, where `convert.i32_to_char(195)` is
 the *two* bytes that encode U+00C3. Joining text joins bytes, so a multi-byte
