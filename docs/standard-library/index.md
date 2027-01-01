@@ -14,6 +14,8 @@ support requires separate evidence.
 
 The [Hivemind graph writer](hive.md) builds integer functions, edits
 literals by stable node ID and emits binary source snapshots.
+The [Hivemind image reader](hive-data.md) checks a pinned HVD1 image
+and samples a BGR24 pixel without expanding shared rows.
 
 The [text-pattern reference](text-patterns.md) defines readable declarations,
 bounded conventional regex, captures, byte spans, match iteration, whole-match
